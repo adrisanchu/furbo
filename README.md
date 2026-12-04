@@ -39,6 +39,7 @@ pnpm dev
 
 - **Identidad:** cada jugador tiene nombre, apellidos y un **apodo único** (`@alexm`): 3–20 caracteres, minúsculas, números, `_` y `.`, sin distinguir mayúsculas. El primer cambio es libre; después, uno cada 30 días. Los apellidos solo los ven los miembros de tus grupos. Quien entra con magic link completa estos datos en `/bienvenida`.
 - **Roles en un grupo:** el **propietario** (quien lo crea) es siempre admin, no se le puede quitar ni expulsar, es el único que puede borrar el grupo y puede pasar la propiedad a otro miembro. Los **admins** gestionan partidos, invitaciones y miembros, y pueden nombrar a otros admins.
+- **Contraseña:** `/recuperar` envía un enlace (1 hora) para elegir una nueva y cierra todas las sesiones; también sirve para crear la primera contraseña de quien siempre entra con magic link. Desde el perfil se cambia (pide la actual y cierra las demás sesiones) o se crea si la cuenta no tiene. Cada cambio envía un aviso por email.
 - **Planes** (`users.plan`, se cambia a mano hasta que haya pagos): la cuenta **gratuita** puede ser propietaria de hasta 2 grupos, siempre públicos; **Premium** hasta 10, públicos o privados. Cuenta lo que posees ahora: borrar o pasar un grupo libera el hueco. Las reglas están en `src/lib/domain/plans.ts`.
 
 ## Reglas de partidos (fase 1)
@@ -109,5 +110,15 @@ drizzle/                  migraciones SQL
 
 1. Importa el repo en Vercel (plan Hobby). No hace falta tocar comandos: Vercel ejecuta `pnpm vercel-build`, que aplica las migraciones (`drizzle-kit migrate`) y luego `next build`.
 2. Instala la integración Neon ↔ Vercel y conéctala al proyecto de Neon: rellena `DATABASE_URL` / `DATABASE_URL_UNPOOLED` y crea una rama de Neon por cada preview, así cada preview migra su propia rama y producción migra `main`.
-3. Variables en Vercel (Production y Preview): `BETTER_AUTH_SECRET` (distinto del local) y `CRON_SECRET` (protege el cron). Opcionales: `RESEND_API_KEY` y `EMAIL_FROM` (sin ellas, los emails solo aparecen en los logs de Vercel) y `NOMINATIM_USER_AGENT` (identificación ante OpenStreetMap, idealmente con una URL o email de contacto).
+3. Variables en Vercel (Production y Preview): `BETTER_AUTH_SECRET` (distinto del local), `CRON_SECRET` (protege el cron) y `RESEND_API_KEY` + `EMAIL_FROM` (ver [Email](#email-resend); sin ellas, los emails solo aparecen en los logs de Vercel y nadie puede recuperar su contraseña ni entrar con magic link). Opcional: `NOMINATIM_USER_AGENT` (identificación ante OpenStreetMap, idealmente con una URL o email de contacto).
 4. `BETTER_AUTH_URL` no hace falta en Vercel: la URL se deduce de `VERCEL_PROJECT_PRODUCTION_URL` (producción) o `VERCEL_BRANCH_URL` / `VERCEL_URL` (previews). Defínela solo con un dominio propio.
+
+### Email (Resend)
+
+El remitente de pruebas `onboarding@resend.dev` solo entrega al email de la cuenta de Resend, y un dominio `*.vercel.app` no se puede verificar: hace falta un dominio propio.
+
+1. En Resend → Domains, añade un subdominio de envío (p. ej. `mail.tudominio.es`, región `eu-west-1`) y crea en tu DNS los registros que indica (MX y TXT de SPF, TXT de DKIM). Añade también DMARC: TXT `_dmarc.tudominio.es` = `v=DMARC1; p=none; rua=mailto:tu@email`.
+2. En los ajustes del dominio, desactiva el seguimiento de clics y aperturas: los enlaces de acceso son de un solo uso y no deben pasar por un redirector.
+3. Crea una API key con permiso «Sending access» limitada a ese dominio.
+4. En Vercel: `RESEND_API_KEY` y `EMAIL_FROM="Furbo <no-reply@mail.tudominio.es>"`, y vuelve a desplegar (las variables solo se aplican a despliegues nuevos).
+5. Comprueba en producción: `/recuperar` con tu email → llega el correo → nueva contraseña → entrar. En Resend → Emails debe aparecer como «Delivered».

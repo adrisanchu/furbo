@@ -11,7 +11,8 @@ import { canChangeNickname, nextNicknameChangeAt } from "@/lib/domain/nickname";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/session";
 import { POSITION_LABEL, type Position } from "@/lib/validation/profile";
-import { levelHistory, myGroups, playerTotals } from "@/server/queries";
+import { hasPassword, levelHistory, myGroups, playerTotals } from "@/server/queries";
+import { PasswordForm } from "./password-form";
 import { ProfileForm } from "./profile-form";
 import { SignOutButton } from "./sign-out-button";
 import { ThemePicker } from "./theme-picker";
@@ -23,10 +24,11 @@ const monthFmt = new Intl.DateTimeFormat("es-ES", { month: "short", year: "numer
 
 export default async function ProfilePage() {
   const user = await requireUser();
-  const [groups, history, [totals]] = await Promise.all([
+  const [groups, history, [totals], withPassword] = await Promise.all([
     myGroups(user.id),
     levelHistory(user.id),
     playerTotals({ userId: user.id }),
+    hasPassword(user.id),
   ]);
   // One entry per match: the result row plus, once ratings closed, the bonus row.
   const timeline = history.reduce<
@@ -176,6 +178,14 @@ export default async function ProfilePage() {
           email={user.email}
           nicknameLockedUntil={nicknameLockedUntil}
         />
+      </section>
+
+      <section aria-labelledby="contrasena" className="flex flex-col gap-3">
+        <h2 id="contrasena" className="text-lg font-bold">
+          Contraseña
+        </h2>
+        {/* Remount when a first password is created so the form switches to "change" mode. */}
+        <PasswordForm key={String(withPassword)} hasPassword={withPassword} />
       </section>
 
       <ThemePicker saved={user.theme ?? "system"} />

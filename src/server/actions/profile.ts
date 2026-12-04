@@ -1,10 +1,14 @@
 "use server";
 
+import { APIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { db } from "@/db";
 import { ratingHistory, selfAssessments, users } from "@/db/schema";
+import { auth } from "@/lib/auth";
 import { applyAdjustment, suggestRating } from "@/lib/domain/level";
+import { sendPasswordChangedEmail } from "@/lib/email";
 import { canChangeNickname, nextNicknameChangeAt, nicknameError, normalizeNickname } from "@/lib/domain/nickname";
 import { getSession, requireUser } from "@/lib/session";
 import {
@@ -15,8 +19,10 @@ import {
   type OnboardingValues,
   type ProfileValues,
 } from "@/lib/validation/profile";
+import { authErrorMessage, passwordFormSchema, type PasswordFormInput } from "@/lib/validation/auth";
 import { ActionError, runAction } from "../action";
 import { isNicknameTaken } from "../nicknames";
+import { hasPassword } from "../queries";
 
 const dayFmt = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", timeZone: "Europe/Madrid" });
 
@@ -118,6 +124,37 @@ export async function updateProfile(input: ProfileValues) {
       if (isUniqueViolation(err)) throw new ActionError("Ese apodo ya está cogido");
       throw err;
     }
+    refresh();
+    return null;
+  });
+}
+
+/**
+ * Changes the password (other sessions are closed) or, for magic-link
+ * accounts without one, sets the first password. Goes through Better Auth so
+ * hashing and the credential account stay in its hands.
+ */
+export async function updatePassword(input: PasswordFormInput) {
+  return runAction(async () => {
+    const user = await requireUser();
+    const withPassword = await hasPassword(user.id);
+    const { currentPassword, password } = passwordFormSchema(withPassword).parse(input);
+    const requestHeaders = await headers();
+    try {
+      if (withPassword) {
+        await auth.api.changePassword({
+          body: { currentPassword, newPassword: password, revokeOtherSessions: true },
+          headers: requestHeaders,
+        });
+      } else {
+        // Server-only endpoint: the client can't call it directly.
+        await auth.api.setPassword({ body: { newPassword: password }, headers: requestHeaders });
+      }
+    } catch (err) {
+      if (err instanceof APIError) throw new ActionError(authErrorMessage({ ...err.body, status: err.statusCode }));
+      throw err;
+    }
+    await sendPasswordChangedEmail(user.email);
     refresh();
     return null;
   });

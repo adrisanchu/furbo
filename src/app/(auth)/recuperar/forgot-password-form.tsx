@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MailCheck } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { TextField } from "@/components/form/text-field";
@@ -35,7 +36,14 @@ export function ForgotPasswordForm() {
         <MailCheck />
         <AlertTitle>Revisa tu correo</AlertTitle>
         <AlertDescription>
-          Si hay una cuenta con ese email, te llegará un enlace para cambiar la contraseña. Caduca en 1 hora.
+          <p>Si hay una cuenta con ese email, te llegará un enlace para cambiar la contraseña. Caduca en 1 hora.</p>
+          <p>
+            Si no lo ves en unos minutos, mira en spam. También puedes{" "}
+            <Link href="/entrar" className="font-semibold text-accent-foreground underline gamer:text-primary">
+              entrar con un enlace mágico
+            </Link>
+            .
+          </p>
         </AlertDescription>
       </Alert>
     );

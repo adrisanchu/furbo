@@ -1,5 +1,6 @@
 import "server-only";
 import { Resend } from "resend";
+import { absoluteUrl } from "@/lib/app-url";
 
 type Email = { to: string; subject: string; html: string; text: string };
 
@@ -59,4 +60,22 @@ export function actionEmail({
 </table></td></tr></table></body></html>`;
   const text = `${title}\n\n${intro}\n\n${cta}: ${url}\n\n${footer}`;
   return { html, text };
+}
+
+/**
+ * Security notice after a password reset, change or first set. Never throws:
+ * the password is already changed, a mail failure must not undo the UX.
+ */
+export async function sendPasswordChangedEmail(to: string): Promise<void> {
+  await sendEmail({
+    to,
+    subject: "Tu contraseña de Furbo ha cambiado",
+    ...actionEmail({
+      title: "Contraseña actualizada",
+      intro: "Tu cuenta de Furbo tiene una contraseña nueva. Si has sido tú, no tienes que hacer nada.",
+      cta: "No he sido yo: recuperar la cuenta",
+      url: absoluteUrl("/recuperar"),
+      footer: "Te avisamos por seguridad cada vez que cambia la contraseña de tu cuenta.",
+    }),
+  }).catch((err) => console.error("[sendPasswordChangedEmail]", err));
 }
