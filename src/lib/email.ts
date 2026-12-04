@@ -18,7 +18,7 @@ export async function sendEmail(email: Email): Promise<void> {
   }
   resend ??= new Resend(apiKey);
   const { error } = await resend.emails.send({
-    from: process.env.EMAIL_FROM ?? "Furbo <onboarding@resend.dev>",
+    from: process.env.EMAIL_FROM ?? "Futgrup <onboarding@resend.dev>",
     to: email.to,
     subject: email.subject,
     html: email.html,
@@ -52,7 +52,7 @@ export function actionEmail({
 <html lang="es"><body style="margin:0;background:#0b0d10;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#f1f0ea">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#14171c;border:1px solid #252a32;border-radius:20px;padding:32px">
-<tr><td style="font-size:22px;font-weight:800;letter-spacing:0.06em;color:#2be36b">FURBO</td></tr>
+<tr><td style="font-size:22px;font-weight:800;letter-spacing:0.06em;color:#2be36b">FUTGRUP</td></tr>
 <tr><td style="padding-top:24px;font-size:22px;font-weight:700">${escapeHtml(title)}</td></tr>
 <tr><td style="padding-top:12px;font-size:15px;line-height:1.55;color:#c9ced6">${escapeHtml(intro)}</td></tr>
 <tr><td style="padding-top:28px"><a href="${safeUrl}" style="display:inline-block;background:#2be36b;color:#04140a;font-weight:700;font-size:15px;text-decoration:none;padding:14px 24px;border-radius:14px">${escapeHtml(cta)}</a></td></tr>
@@ -69,10 +69,10 @@ export function actionEmail({
 export async function sendPasswordChangedEmail(to: string): Promise<void> {
   await sendEmail({
     to,
-    subject: "Tu contraseña de Furbo ha cambiado",
+    subject: "Tu contraseña de Futgrup ha cambiado",
     ...actionEmail({
       title: "Contraseña actualizada",
-      intro: "Tu cuenta de Furbo tiene una contraseña nueva. Si has sido tú, no tienes que hacer nada.",
+      intro: "Tu cuenta de Futgrup tiene una contraseña nueva. Si has sido tú, no tienes que hacer nada.",
       cta: "No he sido yo: recuperar la cuenta",
       url: absoluteUrl("/recuperar"),
       footer: "Te avisamos por seguridad cada vez que cambia la contraseña de tu cuenta.",

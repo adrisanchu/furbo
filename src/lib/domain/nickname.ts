@@ -11,7 +11,7 @@ export const NICKNAME_CHANGE_COOLDOWN_DAYS = 30;
 const NICKNAME_RE = /^[a-z0-9][a-z0-9._]*$/;
 
 /** Handles that could be mistaken for the app or its staff. */
-const RESERVED = new Set(["admin", "admins", "furbo", "soporte", "support", "root", "staff", "moderador", "sistema"]);
+const RESERVED = new Set(["admin", "admins", "furbo", "futgrup", "soporte", "support", "root", "staff", "moderador", "sistema"]);
 
 export function normalizeNickname(input: string): string {
   return input.trim().replace(/^@+/, "").toLowerCase();

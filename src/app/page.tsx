@@ -58,15 +58,15 @@ export default function LandingPage() {
         <HeroGoal />
         <h1
           id="hero"
-          className="-mt-2 font-display text-[136px] leading-[0.82] font-extrabold tracking-[0.01em]"
+          className="-mt-2 font-display text-[length:min(120px,calc(29vw-12px))] leading-[0.82] font-extrabold tracking-[0.01em]"
         >
-          FURBO
+          FUTGRUP
         </h1>
         <p className="mt-[18px] max-w-[320px] text-[22px] leading-[1.3] font-semibold tracking-[-0.01em]">
           El partido con tus amigos, <span className="text-accent-foreground gamer:text-primary">organizado en un minuto.</span>
         </p>
         <p className="mt-3 max-w-[320px] text-[15px] leading-[1.55] text-muted-foreground">
-          Crea tu grupo, convoca partido y deja que Furbo reparta la pista y equilibre los equipos por nivel.
+          Crea tu grupo, convoca partido y deja que Futgrup reparta la pista y equilibre los equipos por nivel.
         </p>
         <div className="mt-7 flex w-full flex-col gap-3">
           <Button asChild size="xl" className="halo">
@@ -119,7 +119,7 @@ export default function LandingPage() {
       </section>
 
       <footer className="mt-auto flex justify-between border-t pt-4 text-xs text-muted-foreground">
-        <span>© 2026 Furbo</span>
+        <span>© 2026 Futgrup</span>
         <span className="flex gap-4">
           <span>Privacidad</span>
           <span>Términos</span>

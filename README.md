@@ -1,6 +1,6 @@
-# Furbo
+# Futgrup
 
-Web app (PWA) para organizar partidos de fútbol entre amigos: grupos, convocatorias, reparto del coste de la pista y nivel de cada jugador.
+Web app (PWA) en [futgrup.com](https://futgrup.com) para organizar partidos de fútbol entre amigos: grupos, convocatorias, reparto del coste de la pista y nivel de cada jugador.
 
 Stack: Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 + shadcn/ui · Drizzle ORM · Neon Postgres + PostGIS · Better Auth · Resend · Vitest.
 
@@ -16,9 +16,9 @@ pnpm db:seed                 # datos de prueba (opcional)
 pnpm dev
 ```
 
-- **Base de datos:** usa la cadena de conexión de la rama `dev` de Neon. Sin Neon, `docker compose up -d` levanta Postgres + PostGIS en `localhost:5442` (ver `.env.example`).
+- **Base de datos:** todos los entornos usan Neon. En local, la cadena de conexión de la rama `dev`.
 - **Email:** sin `RESEND_API_KEY`, los magic links y los correos de recuperación se imprimen en la consola del servidor.
-- **Usuarios de prueba:** el seed crea 8 jugadores `@furbo.test` con la contraseña `furbo-dev-1234`, dos grupos y un partido abierto. `alex@furbo.test` es Premium y propietario del grupo privado; `javi@furbo.test` es gratuito y propietario del público. Solo borra y recrea sus propios datos.
+- **Usuarios de prueba:** el seed crea 8 jugadores `@furbo.test` con la contraseña `furbo-dev-1234` (conservan el nombre antiguo del proyecto; no los ve nadie), dos grupos y un partido abierto. `alex@furbo.test` es Premium y propietario del grupo privado; `javi@furbo.test` es gratuito y propietario del público. Solo borra y recrea sus propios datos.
 
 ## Scripts
 
@@ -93,7 +93,7 @@ src/
     api/auth/[...all]/    Better Auth
     api/cron/             cierre de partidos vencidos
   components/ui/          shadcn/ui
-  components/app/         piezas de Furbo (tarjetas, avatares, indicador de nivel…)
+  components/app/         piezas de Futgrup (tarjetas, avatares, indicador de nivel…)
   db/                     esquema Drizzle (PRD §9), cliente, seed
   lib/domain/             reglas puras con tests: dinero, nivel, partidos, horas (Europe/Madrid)
   lib/validation/         esquemas Zod compartidos cliente/servidor
@@ -111,14 +111,17 @@ drizzle/                  migraciones SQL
 1. Importa el repo en Vercel (plan Hobby). No hace falta tocar comandos: Vercel ejecuta `pnpm vercel-build`, que aplica las migraciones (`drizzle-kit migrate`) y luego `next build`.
 2. Instala la integración Neon ↔ Vercel y conéctala al proyecto de Neon: rellena `DATABASE_URL` / `DATABASE_URL_UNPOOLED` y crea una rama de Neon por cada preview, así cada preview migra su propia rama y producción migra `main`.
 3. Variables en Vercel (Production y Preview): `BETTER_AUTH_SECRET` (distinto del local), `CRON_SECRET` (protege el cron) y `RESEND_API_KEY` + `EMAIL_FROM` (ver [Email](#email-resend); sin ellas, los emails solo aparecen en los logs de Vercel y nadie puede recuperar su contraseña ni entrar con magic link). Opcional: `NOMINATIM_USER_AGENT` (identificación ante OpenStreetMap, idealmente con una URL o email de contacto).
-4. `BETTER_AUTH_URL` no hace falta en Vercel: la URL se deduce de `VERCEL_PROJECT_PRODUCTION_URL` (producción) o `VERCEL_BRANCH_URL` / `VERCEL_URL` (previews). Defínela solo con un dominio propio.
+4. `BETTER_AUTH_URL`: sin ella, la URL se deduce de `VERCEL_PROJECT_PRODUCTION_URL` (producción) o `VERCEL_BRANCH_URL` / `VERCEL_URL` (previews). Producción usa el dominio propio, así que se define solo en Production: `BETTER_AUTH_URL=https://futgrup.com`.
+5. Dominio: `futgrup.com` está registrado en Porkbun, que también gestiona el DNS. Los registros de Vercel (A en la raíz, CNAME en `www`) y los de Resend se añaden ahí, en el campo *Host* solo la parte anterior a `futgrup.com`.
 
 ### Email (Resend)
 
-El remitente de pruebas `onboarding@resend.dev` solo entrega al email de la cuenta de Resend, y un dominio `*.vercel.app` no se puede verificar: hace falta un dominio propio.
+Los correos salen de `no-reply@mail.futgrup.com`: el subdominio `mail.futgrup.com` está verificado en Resend (región `eu-west-1`). El remitente de pruebas `onboarding@resend.dev` solo entrega al email de la cuenta de Resend, y un dominio `*.vercel.app` no se puede verificar.
 
-1. En Resend → Domains, añade un subdominio de envío (p. ej. `mail.tudominio.es`, región `eu-west-1`) y crea en tu DNS los registros que indica (MX y TXT de SPF, TXT de DKIM). Añade también DMARC: TXT `_dmarc.tudominio.es` = `v=DMARC1; p=none; rua=mailto:tu@email`.
+Para rehacer la configuración (otro dominio, nueva cuenta de Resend):
+
+1. En Resend → Domains, añade el subdominio de envío (`mail.futgrup.com`, región `eu-west-1`) y crea en el DNS de Porkbun los registros que indica (MX y TXT de SPF en `send.mail`, TXT de DKIM en `resend._domainkey.mail`). Añade también DMARC: TXT `_dmarc` = `v=DMARC1; p=none; rua=mailto:tu@email`.
 2. En los ajustes del dominio, desactiva el seguimiento de clics y aperturas: los enlaces de acceso son de un solo uso y no deben pasar por un redirector.
 3. Crea una API key con permiso «Sending access» limitada a ese dominio.
-4. En Vercel: `RESEND_API_KEY` y `EMAIL_FROM="Furbo <no-reply@mail.tudominio.es>"`, y vuelve a desplegar (las variables solo se aplican a despliegues nuevos).
+4. En Vercel: `RESEND_API_KEY` y `EMAIL_FROM="Futgrup <no-reply@mail.futgrup.com>"`, y vuelve a desplegar (las variables solo se aplican a despliegues nuevos).
 5. Comprueba en producción: `/recuperar` con tu email → llega el correo → nueva contraseña → entrar. En Resend → Emails debe aparecer como «Delivered».

@@ -17,9 +17,9 @@ const chakra = Chakra_Petch({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Furbo", template: "%s · Furbo" },
+  title: { default: "Futgrup", template: "%s · Futgrup" },
   description: "El partido con tus amigos, organizado en un minuto.",
-  applicationName: "Furbo",
+  applicationName: "Futgrup",
 };
 
 export const viewport: Viewport = {

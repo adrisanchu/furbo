@@ -12,7 +12,7 @@ import { nicknameError, normalizeNickname } from "@/lib/domain/nickname";
 import { isNicknameTaken } from "@/server/nicknames";
 
 export const auth = betterAuth({
-  appName: "Furbo",
+  appName: "Futgrup",
   baseURL: appUrl,
   trustedOrigins: appOrigins,
   secret: process.env.BETTER_AUTH_SECRET,
@@ -28,7 +28,7 @@ export const auth = betterAuth({
     sendResetPassword: async ({ user, url }) => {
       await sendEmail({
         to: user.email,
-        subject: "Restablece tu contraseña de Furbo",
+        subject: "Restablece tu contraseña de Futgrup",
         ...actionEmail({
           title: "Restablece tu contraseña",
           intro: "Has pedido cambiar tu contraseña. El enlace caduca en 1 hora.",
@@ -102,11 +102,11 @@ export const auth = betterAuth({
       sendMagicLink: async ({ email, url }) => {
         await sendEmail({
           to: email,
-          subject: "Tu enlace para entrar en Furbo",
+          subject: "Tu enlace para entrar en Futgrup",
           ...actionEmail({
-            title: "Entra en Furbo",
+            title: "Entra en Futgrup",
             intro: "Pulsa el botón para entrar. El enlace caduca en 15 minutos y solo sirve una vez.",
-            cta: "Entrar en Furbo",
+            cta: "Entrar en Futgrup",
             url,
             footer: "Si no has pedido este enlace, ignora este correo.",
           }),

@@ -51,7 +51,7 @@ export default async function NewGroupPage() {
       {plan === "free" && (
         <p className="-mt-3 text-[13px] text-muted-foreground">
           Con la cuenta gratuita puedes tener hasta {PLAN_LIMITS.free.maxOwnedGroups} grupos públicos. Los grupos
-          privados son de Furbo Premium.
+          privados son de Futgrup Premium.
         </p>
       )}
       <GroupForm

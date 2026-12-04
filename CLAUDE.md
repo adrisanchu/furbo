@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @AGENTS.md
 
-Furbo is a mobile-first PWA for organising football matches among friends (groups, sign-ups, splitting the pitch cost, player level). Next.js 16 App Router · React 19 · Tailwind v4 + shadcn/ui · Drizzle ORM on Neon Postgres + PostGIS · Better Auth · Resend · Vitest. Node 24, pnpm 10. The README (in Spanish) covers setup, deployment and the match rules in detail.
+Futgrup (https://futgrup.com) is a mobile-first PWA for organising football matches among friends (groups, sign-ups, splitting the pitch cost, player level). Next.js 16 App Router · React 19 · Tailwind v4 + shadcn/ui · Drizzle ORM on Neon Postgres + PostGIS · Better Auth · Resend · Vitest. Node 24, pnpm 10. The README (in Spanish) covers setup, deployment and the match rules in detail. The project was called Furbo: the repo, the local folder and the seed data (`@furbo.test`, `furbo-dev-1234`, the reserved `furbo` nickname) keep that name on purpose; everything user-facing says Futgrup.
 
 ## Commands
 
@@ -27,8 +27,8 @@ CI (`.github/workflows/ci.yml`) runs lint → typecheck → test → build. Verc
 
 - `.env` may point at the **production** Neon branch; `.env.local` is the dev branch. drizzle-kit auto-loads `.env`, so `drizzle.config.ts` and `src/db/seed.ts` re-load `.env.local` with `override: true`. `db:migrate` prints the target host — check it before migrating or seeding.
 - Ad-hoc scripts that import server code: `tsx --env-file=.env.local --conditions=react-server <file>` (the condition stubs out `server-only`).
-- No Neon? `docker compose up -d` gives Postgres + PostGIS on `localhost:5442`.
-- Without `RESEND_API_KEY`, emails (magic links, resets, below-minimum alerts) are logged to the server console. In production `EMAIL_FROM` must be on a Resend-verified domain (`onboarding@resend.dev` only reaches the account owner). Better Auth swallows send errors from its email callbacks (anti-enumeration), so failed deliveries only show in the logs.
+- Every environment (local dev, previews, production) runs on Neon branches; there is no local Docker database. The `pg` driver path in `src/db/client.ts` is kept for a future VPS.
+- Without `RESEND_API_KEY`, emails (magic links, resets, below-minimum alerts) are logged to the server console. In production `EMAIL_FROM` must be on a Resend-verified domain (`onboarding@resend.dev` only reaches the account owner). Better Auth swallows send errors from its email callbacks (anti-enumeration), so failed deliveries only show in the logs. Production sends as `Futgrup <no-reply@mail.futgrup.com>` (`mail.futgrup.com` verified in Resend, eu-west-1).
 - drizzle-kit emits `"geography(Point, 4326)"` quoted; remove the quotes by hand in any new migration touching geography columns (see `drizzle/0001_init.sql`).
 
 ## Architecture
@@ -54,7 +54,7 @@ Layered, with dependencies pointing inward:
 - **Auth:** Better Auth (`src/lib/auth.ts`, client in `auth-client.ts`, handler at `api/auth/[...all]`). `src/proxy.ts` (Next 16's replacement for middleware) only checks the cookie exists and redirects to `/entrar?next=…`; the real check is `requireUser()` / `getSession()` in `src/lib/session.ts`, which every page and action must call. Signed-in users are bounced away from auth pages in the auth layout, not in the proxy (stale cookies would loop). Passwords: `/recuperar` → `/restablecer` (Better Auth reset, also creates a first password for magic-link accounts); `/perfil` uses `updatePassword` (`actions/profile.ts`), which calls `auth.api.changePassword` or the server-only `auth.api.setPassword` depending on `hasPassword()`. Every change sends `sendPasswordChangedEmail`.
 - **Match auto-closing:** overdue open matches are closed lazily in `(app)/layout.tsx` on every signed-in request and by the daily Vercel cron `/api/cron/cerrar-partidos` (`vercel.json`, guarded by `CRON_SECRET`). Both use `closeDueMatches()`.
 - **DB client:** `src/db/client.ts` picks `@neondatabase/serverless` for `*.neon.tech` URLs (WebSockets, needed for interactive transactions) and `pg` otherwise; both are typed as `NodePgDatabase`. Schema lives in `src/db/schema/` (`auth.ts` = Better Auth tables, `app.ts` = domain tables); PostGIS points use the custom type in `src/db/geography.ts`.
-- **App URL:** `src/lib/app-url.ts` derives the public origin from Vercel system env vars; `BETTER_AUTH_URL` overrides it. Use `absoluteUrl()` for links in emails.
+- **App URL:** `src/lib/app-url.ts` derives the public origin from Vercel system env vars; `BETTER_AUTH_URL` overrides it (production sets it to `https://futgrup.com`). Use `absoluteUrl()` for links in emails.
 - **Theming:** `dark` / `light` / `gamer` themes via `next-themes` with `[data-theme=…]` tokens in `globals.css`; the user's choice is persisted in `users.theme` and synced by `components/app/theme-sync.tsx`. Custom utilities: `halo`, `halo-border`, `halo-pulse`, `font-display`.
 - `next.config.ts` uses `output: "standalone"` so the app can also run on a VPS. Cache Components are deliberately off (nearly every page is per-user).
 
@@ -62,5 +62,5 @@ Layered, with dependencies pointing inward:
 
 - UI copy, routes (`/grupos`, `/partidos`, `/crear`…) and user-facing errors are in **Spanish**; code, identifiers and comments are in English.
 - Comments reference PRD sections (e.g. "PRD §5.4"); the PRD itself is not in the repo.
-- `src/components/ui/` is shadcn/ui (generated; `components.json`). Furbo-specific pieces go in `src/components/app/`, form field wrappers in `src/components/form/`.
+- `src/components/ui/` is shadcn/ui (generated; `components.json`). Futgrup-specific pieces go in `src/components/app/`, form field wrappers in `src/components/form/`.
 - Import alias `@/` → `src/`.
