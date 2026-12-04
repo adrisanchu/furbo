@@ -22,20 +22,35 @@ export const signInSchema = z.object({
 
 export const emailOnlySchema = z.object({ email });
 
+const passwordsMatch = (v: { password: string; confirm: string }) => v.password === v.confirm;
+const mismatch = { message: "Las contraseñas no coinciden", path: ["confirm"] };
+
 export const resetPasswordSchema = z
   .object({
     password,
     confirm: z.string(),
   })
-  .refine((v) => v.password === v.confirm, {
-    message: "Las contraseñas no coinciden",
-    path: ["confirm"],
-  });
+  .refine(passwordsMatch, mismatch);
+
+/**
+ * Profile password form. The current password is only asked when the account
+ * already has one; magic-link accounts set their first password without it.
+ */
+export function passwordFormSchema(hasPassword: boolean) {
+  return z
+    .object({
+      currentPassword: hasPassword ? z.string().min(1, "Introduce tu contraseña actual") : z.string(),
+      password,
+      confirm: z.string(),
+    })
+    .refine(passwordsMatch, mismatch);
+}
 
 export type SignUpInput = z.input<typeof signUpSchema>;
 export type SignInInput = z.infer<typeof signInSchema>;
 export type EmailOnlyInput = z.infer<typeof emailOnlySchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type PasswordFormInput = z.infer<ReturnType<typeof passwordFormSchema>>;
 
 const AUTH_ERRORS: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "Email o contraseña incorrectos.",
@@ -43,6 +58,10 @@ const AUTH_ERRORS: Record<string, string> = {
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Ya hay una cuenta con ese email. Prueba a entrar.",
   INVALID_TOKEN: "El enlace no es válido o ha caducado. Pide uno nuevo.",
   PASSWORD_TOO_SHORT: "La contraseña es demasiado corta.",
+  PASSWORD_TOO_LONG: "La contraseña es demasiado larga.",
+  INVALID_PASSWORD: "La contraseña actual no es correcta.",
+  PASSWORD_ALREADY_SET: "Tu cuenta ya tiene contraseña. Recarga la página para cambiarla.",
+  CREDENTIAL_ACCOUNT_NOT_FOUND: "Tu cuenta aún no tiene contraseña. Recarga la página para crearla.",
   TOO_MANY_REQUESTS: "Demasiados intentos. Espera un momento.",
   NICKNAME_TAKEN: "Ese apodo ya está cogido. Prueba con otro.",
 };

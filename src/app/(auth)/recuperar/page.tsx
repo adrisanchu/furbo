@@ -10,7 +10,7 @@ export default function ForgotPasswordPage() {
     <>
       <AuthHeading
         title="¿Has olvidado la contraseña?"
-        subtitle="Te enviamos un enlace para elegir una nueva."
+        subtitle="Te enviamos un enlace para elegir una nueva. Si siempre entras con enlace mágico, también sirve para crear una."
       />
       <ForgotPasswordForm />
       <Link href="/entrar" className="text-center text-sm font-semibold text-muted-foreground hover:text-foreground">

@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gt, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  accounts,
   groupInvites,
   groupMembers,
   groups,
@@ -568,4 +569,14 @@ export async function matchesToRate(userId: string) {
     )
     .orderBy(desc(matches.startsAt))
     .limit(3);
+}
+
+/** Whether the user can sign in with email + password (magic-link sign-ups can't until they set one). */
+export async function hasPassword(userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: accounts.id })
+    .from(accounts)
+    .where(and(eq(accounts.userId, userId), eq(accounts.providerId, "credential"), isNotNull(accounts.password)))
+    .limit(1);
+  return Boolean(row);
 }

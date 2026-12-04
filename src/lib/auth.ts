@@ -7,7 +7,7 @@ import { magicLink } from "better-auth/plugins/magic-link";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { appOrigins, appUrl } from "@/lib/app-url";
-import { actionEmail, sendEmail } from "@/lib/email";
+import { actionEmail, sendEmail, sendPasswordChangedEmail } from "@/lib/email";
 import { nicknameError, normalizeNickname } from "@/lib/domain/nickname";
 import { isNicknameTaken } from "@/server/nicknames";
 
@@ -37,6 +37,9 @@ export const auth = betterAuth({
           footer: "Si no has sido tú, ignora este correo: tu contraseña no cambiará.",
         }),
       });
+    },
+    onPasswordReset: async ({ user }) => {
+      await sendPasswordChangedEmail(user.email);
     },
   },
   user: {
