@@ -58,9 +58,11 @@ export default async function ProfilePage() {
         <span className="flex size-16 flex-none items-center justify-center rounded-full bg-muted text-xl font-bold text-accent-foreground gamer:text-primary">
           {initials(user.name, user.email[0]?.toUpperCase())}
         </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h1 className="truncate text-[26px] font-bold tracking-[-0.02em]">{user.name || "Sin nombre"}</h1>
-          <span className="text-sm font-semibold text-accent-foreground gamer:text-primary">@{user.nickname}</span>
+        <div className="@container flex min-w-0 flex-1 flex-col gap-0.5">
+          <h1 className="text-[length:min(24px,9cqw)] leading-tight font-bold tracking-[-0.02em] wrap-anywhere text-accent-foreground gamer:text-primary">
+            @{user.nickname}
+          </h1>
+          <p className="text-[15px] leading-snug font-semibold wrap-break-word">{user.name || "Sin nombre"}</p>
           <span className="text-[13px] text-muted-foreground">
             {POSITION_LABEL[position]} · {groups.length} {groups.length === 1 ? "grupo" : "grupos"} · desde{" "}
             {monthFmt.format(new Date(user.createdAt))}

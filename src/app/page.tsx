@@ -54,11 +54,11 @@ export default function LandingPage() {
         </Button>
       </header>
 
-      <section aria-labelledby="hero" className="flex flex-col items-center text-center">
+      <section aria-labelledby="hero" className="@container flex flex-col items-center text-center">
         <HeroGoal />
         <h1
           id="hero"
-          className="-mt-2 font-display text-[length:min(120px,calc(29vw-12px))] leading-[0.82] font-extrabold tracking-[0.01em]"
+          className="-mt-2 font-display text-[length:min(120px,27cqw)] leading-[0.82] font-extrabold tracking-[0.01em] gamer:text-[length:min(88px,20cqw)]"
         >
           FUTGRUP
         </h1>
