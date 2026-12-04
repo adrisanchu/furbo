@@ -30,7 +30,7 @@ export function Logo({ href = "/", className }: { href?: string; className?: str
       )}
     >
       <GoalMark />
-      FURBO
+      FUTGRUP
     </Link>
   );
 }

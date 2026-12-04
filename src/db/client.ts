@@ -17,7 +17,7 @@ export function isNeonUrl(url: string): boolean {
 /**
  * Neon URLs use the `@neondatabase/serverless` Pool (WebSockets, supports
  * interactive transactions and `SELECT … FOR UPDATE`). Any other Postgres
- * (local Docker, a VPS) uses node-postgres. Both expose the same Drizzle API.
+ * (a VPS, a local install) uses node-postgres. Both expose the same Drizzle API.
  */
 export function createDb(url: string | undefined): Database {
   if (!url) {

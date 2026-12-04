@@ -3,7 +3,7 @@
 @import "shadcn/tailwind.css";
 
 /*
- * Furbo design tokens (PRD §6.1, "Tokens de diseño" sketch).
+ * Futgrup design tokens (PRD §6.1, "Tokens de diseño" sketch).
  * One theme = one block of variables under [data-theme]; next-themes sets
  * the attribute on <html>. Dark is the house look; light and gamer share
  * the same structure.
@@ -34,7 +34,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  /* Furbo-specific */
+  /* Futgrup-specific */
   --color-subtle: var(--subtle);
   --color-level-up: var(--level-up);
   --color-level-down: var(--level-down);

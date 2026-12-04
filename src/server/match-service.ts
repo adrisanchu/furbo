@@ -115,7 +115,7 @@ export async function notifyBelowMinimum(matchIds: string[]) {
           intro: `Se ha cerrado la inscripción con ${confirmed} de ${match.minPlayers} jugadores mínimos. Decide si lo juegas igualmente o lo cancelas.`,
           cta: "Ver partido",
           url: absoluteUrl(`/partidos/${match.id}`),
-          footer: "Recibes este correo porque eres admin del grupo en Furbo.",
+          footer: "Recibes este correo porque eres admin del grupo en Futgrup.",
         }),
       }).catch((err) => console.error("[notifyBelowMinimum]", err));
     }

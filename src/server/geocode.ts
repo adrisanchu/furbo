@@ -31,7 +31,7 @@ export async function geocode(query: string): Promise<GeocodeResult | null> {
   let result: GeocodeResult | null = null;
   try {
     const res = await fetch(url, {
-      headers: { "User-Agent": process.env.NOMINATIM_USER_AGENT || "Furbo/0.1" },
+      headers: { "User-Agent": process.env.NOMINATIM_USER_AGENT || "Futgrup/0.1 (https://futgrup.com)" },
       signal: AbortSignal.timeout(5000),
       cache: "no-store",
     });

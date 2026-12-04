@@ -41,7 +41,7 @@ export function checkVisibilityChange(plan: Plan, from: Visibility, to: Visibili
 
 export function quotaMessage(reason: "private-needs-premium" | "limit-reached", plan: Plan): string {
   if (reason === "private-needs-premium") {
-    return "Los grupos privados son de Furbo Premium. Puedes crear un grupo público.";
+    return "Los grupos privados son de Futgrup Premium. Puedes crear un grupo público.";
   }
   return plan === "free"
     ? `Ya tienes ${PLAN_LIMITS.free.maxOwnedGroups} grupos, el máximo de la cuenta gratuita. Con Premium puedes tener hasta ${PLAN_LIMITS.premium.maxOwnedGroups}.`

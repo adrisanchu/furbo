@@ -1,5 +1,5 @@
 /**
- * Time helpers. Furbo shows and edits times in Spain's peninsular zone.
+ * Time helpers. Futgrup shows and edits times in Spain's peninsular zone.
  * Inputs use `<input type="datetime-local">` values ("2026-11-19T21:00"),
  * interpreted as Europe/Madrid wall time.
  */

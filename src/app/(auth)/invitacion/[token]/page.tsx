@@ -34,7 +34,7 @@ export default async function InvitationPage({ params }: PageProps<"/invitacion/
           <AlertDescription>{invalidReason} Pide un enlace nuevo a quien te lo pasó.</AlertDescription>
         </Alert>
         <Button asChild variant="outline" size="xl">
-          <Link href="/">Ir a Furbo</Link>
+          <Link href="/">Ir a Futgrup</Link>
         </Button>
       </>
     );

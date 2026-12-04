@@ -67,7 +67,7 @@ export async function updateGroup(groupId: string, input: GroupFormValues) {
       const ownerPlan = await planOfUser(current.ownerId);
       const change = checkVisibilityChange(ownerPlan, current.visibility, values.visibility);
       if (!change.ok) {
-        throw new ActionError("Solo los grupos de un propietario con Furbo Premium pueden ser privados.");
+        throw new ActionError("Solo los grupos de un propietario con Futgrup Premium pueden ser privados.");
       }
     }
     let located = true;
@@ -240,7 +240,7 @@ export async function transferOwnership(groupId: string, userId: string) {
     if (!quota.ok) {
       throw new ActionError(
         quota.reason === "private-needs-premium"
-          ? `${target.name} no tiene Furbo Premium y este grupo es privado.`
+          ? `${target.name} no tiene Futgrup Premium y este grupo es privado.`
           : `${target.name} ya tiene el máximo de grupos de su cuenta.`,
       );
     }
@@ -309,10 +309,10 @@ export async function sendEmailInvite(groupId: string, input: { email: string })
     });
     await sendEmail({
       to: email,
-      subject: `${user.name || "Alguien"} te invita a ${group!.name} en Furbo`,
+      subject: `${user.name || "Alguien"} te invita a ${group!.name} en Futgrup`,
       ...actionEmail({
         title: `Te invitan a ${group!.name}`,
-        intro: `${user.name || "Un admin"} te ha invitado a su grupo de fútbol en Furbo. Con el enlace entras directamente, aunque el grupo sea privado.`,
+        intro: `${user.name || "Un admin"} te ha invitado a su grupo de fútbol en Futgrup. Con el enlace entras directamente, aunque el grupo sea privado.`,
         cta: "Unirme al grupo",
         url: absoluteUrl(`/invitacion/${token}`),
         footer: "La invitación caduca en 14 días y solo sirve para este email.",
