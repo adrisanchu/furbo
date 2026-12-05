@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { DateTimeField } from "@/components/form/date-time-field";
 import { SelectField } from "@/components/form/select-field";
 import { TextField } from "@/components/form/text-field";
 import { Button } from "@/components/ui/button";
@@ -45,18 +46,17 @@ export function MatchForm({
   }
 
   const pending = form.formState.isSubmitting;
-  const dateInput = "[color-scheme:inherit] [&::-webkit-calendar-picker-indicator]:opacity-70";
 
   return (
     <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5">
       <div className="grid grid-cols-[1fr_auto] gap-3">
-        <TextField control={form.control} name="startsAt" label="Día y hora" type="datetime-local" className={dateInput} />
+        <DateTimeField control={form.control} name="startsAt" label="Día y hora" />
         <TextField
           control={form.control}
           name="durationMin"
           label="Minutos"
           inputMode="numeric"
-          className="w-24"
+          className="w-20"
         />
       </div>
 
@@ -104,13 +104,7 @@ export function MatchForm({
               Se reparte entre los apuntados y queda fijado al cerrar la inscripción.
             </FieldDescription>
           </div>
-          <TextField
-            control={form.control}
-            name="signupDeadline"
-            label="Cierre de inscripción"
-            type="datetime-local"
-            className={dateInput}
-          />
+          <DateTimeField control={form.control} name="signupDeadline" label="Cierre de inscripción" />
         </>
       )}
 
