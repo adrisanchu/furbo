@@ -14,6 +14,8 @@ import {
   users,
 } from "@/db/schema";
 import type { PlayerTotals } from "@/lib/domain/leaderboards";
+import { shortName } from "@/lib/domain/nickname";
+import { scorersByTeam, type Scorer, type Team } from "@/lib/domain/scoreboard";
 
 /** Read-side queries. Authorization is the caller's job (pages check membership). */
 
@@ -211,6 +213,51 @@ export async function pastMatchesForGroup(groupId: string, limit = 10) {
     )
     .orderBy(desc(matches.startsAt))
     .limit(limit);
+}
+
+/** Played matches (with a result) in the user's groups, most recent first. */
+export async function pastMatchesForUser(userId: string, limit = 8) {
+  return db
+    .select(matchCard)
+    .from(matches)
+    .innerJoin(groups, eq(groups.id, matches.groupId))
+    .innerJoin(
+      groupMembers,
+      and(eq(groupMembers.groupId, matches.groupId), eq(groupMembers.userId, userId), eq(groupMembers.status, "active")),
+    )
+    .where(and(eq(matches.status, "played"), isNotNull(matches.scoreA), isNotNull(matches.scoreB)))
+    .orderBy(desc(matches.startsAt))
+    .limit(limit);
+}
+
+/** Scorers per side for many matches at once (match cards), in one query. */
+export async function scorersForMatches(matchIds: string[]): Promise<Map<string, Record<Team, Scorer[]>>> {
+  if (matchIds.length === 0) return new Map();
+  const rows = await db
+    .select({
+      matchId: matchPlayers.matchId,
+      userId: users.id,
+      name: users.name,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      team: matchPlayers.team,
+      goals: matchPlayers.goals,
+      ownGoals: matchPlayers.ownGoals,
+      superGoals: matchPlayers.superGoals,
+    })
+    .from(matchPlayers)
+    .innerJoin(users, eq(users.id, matchPlayers.userId))
+    .where(
+      and(
+        inArray(matchPlayers.matchId, matchIds),
+        or(gt(matchPlayers.goals, 0), gt(matchPlayers.ownGoals, 0)),
+      ),
+    );
+  const byMatch = new Map<string, typeof rows>();
+  for (const r of rows) byMatch.set(r.matchId, [...(byMatch.get(r.matchId) ?? []), r]);
+  return new Map(
+    [...byMatch].map(([id, list]) => [id, scorersByTeam(list.map((r) => ({ ...r, name: shortName(r) })))]),
+  );
 }
 
 export async function matchById(matchId: string) {

@@ -3,8 +3,11 @@ import { formatLevel, roundRating } from "@/lib/domain/level";
 import { statSummary } from "@/lib/domain/match-report";
 import { fullName, shortName } from "@/lib/domain/nickname";
 import { formatRating } from "@/lib/domain/ratings";
+import { scorersByTeam } from "@/lib/domain/scoreboard";
+import { formatPlayedDay } from "@/lib/domain/time";
 import { cn } from "@/lib/utils";
 import { PlayerAvatar } from "./avatars";
+import { Scorers } from "./scorers";
 
 type LineupRow = {
   userId: string;
@@ -34,19 +37,22 @@ function formatDelta(delta: number) {
 }
 
 /**
- * The "Resultado" block (design sketch): both teams with their average level,
- * each player's stats and level change (+0.12 / −0.08). Without a score it
- * shows the planned line-up.
+ * The "Resultado" block (design sketch): the scoreboard with who scored
+ * (issue #4), then both teams with their average level, each player's stats
+ * and level change (+0.12 / −0.08). Without a score it shows the planned line-up.
  */
 export function MatchResult({
   lineup,
   score,
+  playedAt,
   meId,
   ratings,
   mvpId,
 }: {
   lineup: LineupRow[];
   score: { A: number; B: number } | null;
+  /** Kick-off, for the "Finalizado · Hoy" line. */
+  playedAt: Date;
   meId: string;
   /** Average rating received per player (phase 2b). */
   ratings?: Map<string, { average: number; count: number }>;
@@ -59,6 +65,7 @@ export function MatchResult({
     return values.length ? roundRating(values.reduce((a, b) => a + b, 0) / values.length) : null;
   };
   const winner = score ? (score.A > score.B ? "A" : score.B > score.A ? "B" : null) : null;
+  const scorers = scorersByTeam(lineup.map((p) => ({ ...p, name: shortName(p) })));
 
   return (
     <section aria-labelledby="resultado" className="flex flex-col gap-3">
@@ -66,23 +73,30 @@ export function MatchResult({
         {score ? "Resultado" : "Equipos previstos"}
       </h2>
       {score && (
-        <div className="flex items-center justify-center gap-5 rounded-3xl border bg-card p-5 halo">
-          <span className="flex flex-col items-center">
-            <span className="text-[13px] font-semibold text-muted-foreground">Equipo A</span>
-            <span className={cn("font-display text-[72px] leading-[0.9] font-bold", winner === "B" && "text-muted-foreground")}>
-              {score.A}
+        <div className="flex flex-col gap-3 rounded-3xl border bg-card p-5 halo">
+          <p className="flex items-center justify-center gap-1.5 text-xs font-semibold text-muted-foreground">
+            <span className="rounded-full bg-muted px-2 py-0.5 text-foreground">Finalizado</span>
+            {formatPlayedDay(playedAt)}
+          </p>
+          <div className="flex items-center justify-center gap-5">
+            <span className="flex flex-col items-center">
+              <span className="text-[13px] font-semibold text-muted-foreground">Equipo A</span>
+              <span className={cn("font-display text-[72px] leading-[0.9] font-bold", winner === "B" && "text-muted-foreground")}>
+                {score.A}
+              </span>
             </span>
-          </span>
-          <span aria-hidden="true" className="font-display text-4xl text-subtle">
-            –
-          </span>
-          <span className="flex flex-col items-center">
-            <span className="text-[13px] font-semibold text-muted-foreground">Equipo B</span>
-            <span className={cn("font-display text-[72px] leading-[0.9] font-bold", winner === "A" && "text-muted-foreground")}>
-              {score.B}
+            <span aria-hidden="true" className="font-display text-4xl text-subtle">
+              –
             </span>
-          </span>
-          <span className="sr-only">{winner ? `Gana el equipo ${winner}` : "Empate"}</span>
+            <span className="flex flex-col items-center">
+              <span className="text-[13px] font-semibold text-muted-foreground">Equipo B</span>
+              <span className={cn("font-display text-[72px] leading-[0.9] font-bold", winner === "A" && "text-muted-foreground")}>
+                {score.B}
+              </span>
+            </span>
+            <span className="sr-only">{winner ? `Gana el equipo ${winner}` : "Empate"}</span>
+          </div>
+          <Scorers sides={scorers} />
         </div>
       )}
       <div className="flex flex-col gap-3">
