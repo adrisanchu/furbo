@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultMatchSchedule, formatRelativeDay, formatShortDate, formatTime, utcToZonedLocal, zonedLocalToUtc } from "./time";
+import { defaultMatchSchedule, formatPlayedDay, formatRelativeDay, formatShortDate, formatTime, utcToZonedLocal, zonedLocalToUtc } from "./time";
 
 describe("Madrid wall time", () => {
   it("converts winter time (UTC+1)", () => {
@@ -39,6 +39,13 @@ describe("Madrid wall time", () => {
     expect(formatRelativeDay(zonedLocalToUtc("2026-11-16T00:30")!, now)).toBe("mañana");
     expect(formatRelativeDay(zonedLocalToUtc("2026-11-19T21:00")!, now)).toBe("en 4 días");
     expect(formatRelativeDay(zonedLocalToUtc("2026-11-15T08:00")!, now)).toBe("hoy");
+  });
+
+  it("labels played days as Hoy, Ayer or a short date", () => {
+    const now = zonedLocalToUtc("2026-11-15T12:00")!;
+    expect(formatPlayedDay(zonedLocalToUtc("2026-11-15T10:00")!, now)).toBe("Hoy");
+    expect(formatPlayedDay(zonedLocalToUtc("2026-11-14T21:00")!, now)).toBe("Ayer");
+    expect(formatPlayedDay(zonedLocalToUtc("2026-11-12T21:00")!, now)).toBe("jue 12 nov");
   });
 
   it("proposes next week at 21:00 with a 24 h deadline", () => {

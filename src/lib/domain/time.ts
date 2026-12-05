@@ -73,6 +73,14 @@ export function formatRelativeDay(d: Date, now = new Date()): string {
   return diff > 0 ? `en ${diff} días` : `hace ${-diff} días`;
 }
 
+/** When a match was played: "Hoy", "Ayer" or "jue 19 nov" (Madrid). */
+export function formatPlayedDay(d: Date, now = new Date()): string {
+  const rel = formatRelativeDay(d, now);
+  if (rel === "hoy") return "Hoy";
+  if (rel === "ayer") return "Ayer";
+  return clean(shortDateFmt.format(d)).replace(",", "");
+}
+
 /** Default match slot: same weekday next week at 21:00, sign-ups close 24 h before. */
 export function defaultMatchSchedule(now: Date): { startsAt: string; signupDeadline: string } {
   const inAWeek = utcToZonedLocal(new Date(now.getTime() + 7 * 86_400_000)).slice(0, 10);
