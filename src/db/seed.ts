@@ -16,6 +16,8 @@ import { hashPassword } from "better-auth/crypto";
 import { eq, inArray, like, or } from "drizzle-orm";
 import { computeLevelChanges } from "../lib/domain/elo";
 import { costPerPlayerCents } from "../lib/domain/money";
+import { suggestRating } from "../lib/domain/level";
+import { SKILL_KEYS, type Skill } from "../lib/domain/skills";
 import { createDb } from "./client";
 import {
   accounts,
@@ -25,7 +27,9 @@ import {
   matchPlayers,
   matchSignups,
   playerRatings,
+  playerSkillVotes,
   ratingHistory,
+  selfAssessments,
   users,
 } from "./schema";
 
@@ -34,14 +38,14 @@ const SEED_PASSWORD = "furbo-dev-1234";
 
 // Álex is premium (owns the private group); everyone else is on the free plan.
 const players = [
-  { first: "Álex", last: "Martín López", nick: "alexm", email: `alex${SEED_DOMAIN}`, rating: 6.4, position: "midfielder", plan: "premium" },
-  { first: "Javi", last: "Velasco", nick: "javivel", email: `javi${SEED_DOMAIN}`, rating: 6.1, position: "forward", plan: "free" },
-  { first: "Lucía", last: "Campos", nick: "lucia.c", email: `lucia${SEED_DOMAIN}`, rating: 5.8, position: "defender", plan: "free" },
-  { first: "Marta", last: "Ruiz", nick: "martaruiz", email: `marta${SEED_DOMAIN}`, rating: 5.2, position: "any", plan: "free" },
-  { first: "Dani", last: "Navarro", nick: "dani_gk", email: `dani${SEED_DOMAIN}`, rating: 6.9, position: "goalkeeper", plan: "free" },
-  { first: "Sergio", last: "Ortega", nick: "sergio.o", email: `sergio${SEED_DOMAIN}`, rating: 4.7, position: "defender", plan: "free" },
-  { first: "Paula", last: "Gil", nick: "paulagil", email: `paula${SEED_DOMAIN}`, rating: 5.5, position: "midfielder", plan: "free" },
-  { first: "Hugo", last: "Serrano", nick: "hugo9", email: `hugo${SEED_DOMAIN}`, rating: 7.2, position: "forward", plan: "free" },
+  { first: "Álex", last: "Martín López", nick: "alexm", answers: [3, 2, 2, 3, 2], email: `alex${SEED_DOMAIN}`, rating: 6.4, position: "midfielder", plan: "premium" },
+  { first: "Javi", last: "Velasco", nick: "javivel", answers: [2, 2, 3, 2, 1], email: `javi${SEED_DOMAIN}`, rating: 6.1, position: "forward", plan: "free" },
+  { first: "Lucía", last: "Campos", nick: "lucia.c", answers: [2, 2, 2, 1, 3], email: `lucia${SEED_DOMAIN}`, rating: 5.8, position: "defender", plan: "free" },
+  { first: "Marta", last: "Ruiz", nick: "martaruiz", answers: [1, 2, 1, 2, 2], email: `marta${SEED_DOMAIN}`, rating: 5.2, position: "any", plan: "free" },
+  { first: "Dani", last: "Navarro", nick: "dani_gk", answers: [3, 2, 2, 2, 3], email: `dani${SEED_DOMAIN}`, rating: 6.9, position: "goalkeeper", plan: "free" },
+  { first: "Sergio", last: "Ortega", nick: "sergio.o", answers: [1, 1, 2, 1, 2], email: `sergio${SEED_DOMAIN}`, rating: 4.7, position: "defender", plan: "free" },
+  { first: "Paula", last: "Gil", nick: "paulagil", answers: [2, 1, 2, 2, 2], email: `paula${SEED_DOMAIN}`, rating: 5.5, position: "midfielder", plan: "free" },
+  { first: "Hugo", last: "Serrano", nick: "hugo9", answers: [3, 3, 3, 3, 2], email: `hugo${SEED_DOMAIN}`, rating: 7.2, position: "forward", plan: "free" },
 ] as const;
 
 function daysFromNow(days: number, hour: number, minute = 0) {
@@ -101,6 +105,17 @@ async function main() {
         createdAt: daysFromNow(-30, 12),
       })),
     );
+
+  // The questionnaire behind that level: it also seeds the skills radar estimate.
+  await db.insert(selfAssessments).values(
+    inserted.map((u, i) => ({
+      userId: u.id,
+      answers: [...players[i]!.answers],
+      suggestedRating: suggestRating([...players[i]!.answers]),
+      finalRating: u.rating!,
+      createdAt: daysFromNow(-30, 12),
+    })),
+  );
 
   const [alex, javi, ...rest] = inserted;
 
@@ -252,6 +267,30 @@ async function main() {
           const score = Math.min(10, Math.max(0, baseScore[ratedId]! + (((i + j) % 3) - 1) * 0.5));
           return { matchId: lastWeek.id, raterId, ratedId, scoreHalves: Math.round(score * 2) };
         }),
+    ),
+  );
+
+  // Skill votes (issue #5) for four players, so their radars show real votes;
+  // the rest only have the self-assessment estimate.
+  const skillBase: Record<string, Record<Skill, number>> = {
+    [alex.id]: { att: 4, tec: 5, sta: 3, def: 3, pow: 3, spd: 4 },
+    [dani!.id]: { att: 1, tec: 3, sta: 3, def: 5, pow: 4, spd: 3 },
+    [hugo!.id]: { att: 5, tec: 4, sta: 4, def: 2, pow: 4, spd: 5 },
+    [lucia!.id]: { att: 2, tec: 3, sta: 4, def: 4, pow: 3, spd: 3 },
+  };
+  await db.insert(playerSkillVotes).values(
+    ids.flatMap((raterId, i) =>
+      Object.entries(skillBase)
+        .filter(([ratedId]) => ratedId !== raterId)
+        .flatMap(([ratedId, base]) =>
+          SKILL_KEYS.map((skill, k) => ({
+            matchId: lastWeek.id,
+            raterId,
+            ratedId,
+            skill,
+            score: Math.min(5, Math.max(1, base[skill] + (((i + k) % 3) - 1))),
+          })),
+        ),
     ),
   );
 
