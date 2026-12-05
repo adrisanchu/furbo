@@ -3,16 +3,19 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { db } from "@/db";
-import { matches, matchPlayers, playerRatings } from "@/db/schema";
+import { matches, matchPlayers, playerRatings, playerSkillVotes } from "@/db/schema";
 import { areRatingsOpen } from "@/lib/domain/rating-bonus";
 import { toHalves } from "@/lib/domain/ratings";
+import type { Skill } from "@/lib/domain/skills";
 import { rateMatchSchema, type RateMatchInput } from "@/lib/validation/ratings";
 import { ActionError, idSchema, runAction } from "../action";
 import { requireMember } from "../authz";
 
 /**
- * A member rates the players of a played match (0–10, half points). Saving
- * again overwrites their previous ratings; `null` removes one.
+ * A member rates the players of a played match (0–10, half points) and,
+ * optionally, votes their skills (1–5, issue #5). Saving again overwrites;
+ * `null` removes a value and a missing field leaves it as it was. Nobody can
+ * rate themselves.
  */
 export async function rateMatch(matchId: string, input: RateMatchInput) {
   return runAction(async () => {
@@ -34,6 +37,7 @@ export async function rateMatch(matchId: string, input: RateMatchInput) {
     }
 
     const { ratings } = rateMatchSchema.parse(input);
+    if (ratings.some((r) => r.userId === user.id)) throw new ActionError("No puedes valorarte a ti mismo.");
     const ids = ratings.map((r) => r.userId);
     const played = await db
       .select({ userId: matchPlayers.userId })
@@ -42,7 +46,10 @@ export async function rateMatch(matchId: string, input: RateMatchInput) {
     if (played.length !== ids.length) throw new ActionError("Solo puedes valorar a quienes jugaron el partido.");
 
     const toSave = ratings.filter((r) => r.score != null);
-    const toRemove = ratings.filter((r) => r.score == null).map((r) => r.userId);
+    const toRemove = ratings.filter((r) => r.score === null).map((r) => r.userId);
+    const skillVotes = ratings.flatMap((r) =>
+      Object.entries(r.skills ?? {}).map(([skill, score]) => ({ ratedId: r.userId, skill: skill as Skill, score })),
+    );
     await db.transaction(async (tx) => {
       if (toRemove.length) {
         await tx
@@ -65,8 +72,31 @@ export async function rateMatch(matchId: string, input: RateMatchInput) {
             set: { scoreHalves, updatedAt: new Date() },
           });
       }
+      for (const v of skillVotes) {
+        const key = { matchId, raterId: user.id, ratedId: v.ratedId, skill: v.skill };
+        if (v.score == null) {
+          await tx
+            .delete(playerSkillVotes)
+            .where(
+              and(
+                eq(playerSkillVotes.matchId, matchId),
+                eq(playerSkillVotes.raterId, user.id),
+                eq(playerSkillVotes.ratedId, v.ratedId),
+                eq(playerSkillVotes.skill, v.skill),
+              ),
+            );
+        } else {
+          await tx
+            .insert(playerSkillVotes)
+            .values({ ...key, score: v.score })
+            .onConflictDoUpdate({
+              target: [playerSkillVotes.matchId, playerSkillVotes.raterId, playerSkillVotes.ratedId, playerSkillVotes.skill],
+              set: { score: v.score, updatedAt: new Date() },
+            });
+        }
+      }
     });
     refresh();
-    return { saved: toSave.length, removed: toRemove.length };
+    return { saved: toSave.length, removed: toRemove.length, skillVotes: skillVotes.length };
   });
 }

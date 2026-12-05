@@ -10,12 +10,21 @@ import {
   matchPlayers,
   matchSignups,
   playerRatings,
+  playerSkillVotes,
   ratingHistory,
   users,
 } from "@/db/schema";
 import type { PlayerTotals } from "@/lib/domain/leaderboards";
 import { shortName } from "@/lib/domain/nickname";
 import { scorersByTeam, type Scorer, type Team } from "@/lib/domain/scoreboard";
+import {
+  aggregateSkills,
+  skillPrior,
+  SKILL_WINDOW_MATCHES,
+  type Skill,
+  type SkillProfile,
+  type SkillVoteTotals,
+} from "@/lib/domain/skills";
 
 /** Read-side queries. Authorization is the caller's job (pages check membership). */
 
@@ -586,6 +595,67 @@ export async function playerTotals(filter: { groupId?: string; userId?: string; 
       averageRating: r.average_rating,
       mvps: r.mvps,
     }),
+  );
+}
+
+/** The viewer's own skill votes in a match, per rated player (issue #5). */
+export async function mySkillVotes(matchId: string, raterId: string) {
+  const rows = await db
+    .select({ ratedId: playerSkillVotes.ratedId, skill: playerSkillVotes.skill, score: playerSkillVotes.score })
+    .from(playerSkillVotes)
+    .where(and(eq(playerSkillVotes.matchId, matchId), eq(playerSkillVotes.raterId, raterId)));
+  const votes: Record<string, Partial<Record<Skill, number>>> = {};
+  for (const r of rows) (votes[r.ratedId] ??= {})[r.skill] = r.score;
+  return votes;
+}
+
+/**
+ * Skills radar per player (issue #5): the votes from each player's last
+ * `SKILL_WINDOW_MATCHES` matches with skill votes, across all groups, blended
+ * with the estimate from their latest self-assessment. Null = empty state.
+ */
+export async function playerSkills(userIds: string[]): Promise<Map<string, SkillProfile | null>> {
+  if (!userIds.length) return new Map();
+  const ids = sql.join(
+    userIds.map((id) => sql`${id}`),
+    sql`, `,
+  );
+  const [votes, priors] = await Promise.all([
+    db.execute<{ rated_id: string; skill: Skill; sum: number; count: number }>(sql`
+      with voted as (
+        select v.rated_id, v.match_id,
+               row_number() over (partition by v.rated_id order by m.starts_at desc, m.id) as rk
+        from (select distinct rated_id, match_id from player_skill_votes where rated_id in (${ids})) v
+        join matches m on m.id = v.match_id
+      )
+      select s.rated_id, s.skill, sum(s.score)::int as sum, count(*)::int as count
+      from player_skill_votes s
+      join voted w on w.rated_id = s.rated_id and w.match_id = s.match_id and w.rk <= ${SKILL_WINDOW_MATCHES}
+      group by s.rated_id, s.skill
+    `),
+    db
+      .select({
+        userId: users.id,
+        position: users.preferredPosition,
+        // Qualified by hand: in a single-table select Drizzle renders users.id as a
+        // bare "id", which would resolve to self_assessments.id here.
+        answers: sql<unknown>`(
+          select sa.answers from self_assessments sa
+          where sa.user_id = "users"."id"
+          order by sa.created_at desc limit 1
+        )`,
+      })
+      .from(users)
+      .where(inArray(users.id, userIds)),
+  ]);
+  const totals = new Map<string, SkillVoteTotals>();
+  for (const r of votes.rows) {
+    const t = totals.get(r.rated_id) ?? {};
+    t[r.skill] = { sum: r.sum, count: r.count };
+    totals.set(r.rated_id, t);
+  }
+  return new Map(
+    priors.map((p) => [p.userId, aggregateSkills(totals.get(p.userId) ?? {}, skillPrior(p.answers, p.position))]),
   );
 }
 
