@@ -63,11 +63,20 @@ pnpm dev
 
 ## Notas, MVP y clasificaciones (fase 2b)
 
-- **Notas:** cuando un partido tiene acta, cualquier miembro del grupo puede poner nota (0–10, de medio en medio punto) a quien jugó, incluido él mismo (de momento se guarda todo; se podrá filtrar después). Se guardan como medios puntos (`player_ratings.score_halves`, 0–20) y se pueden cambiar cuando se quiera. Solo se muestra la **media** de cada jugador, nunca la nota individual.
+- **Notas:** cuando un partido tiene acta, cualquier miembro del grupo puede poner nota (0–10, de medio en medio punto) a quien jugó, **excepto a sí mismo** (la base de datos lo impide desde la migración `0008`, que borró las notas propias que ya existían). Se guardan como medios puntos (`player_ratings.score_halves`, 0–20) y se pueden cambiar cuando se quiera. Solo se muestra la **media** de cada jugador, nunca la nota individual.
 - **MVP** de cada partido: la mejor media; empate → más valoraciones → más goles + asistencias.
 - **Clasificaciones por grupo** (`/grupos/[id]/estadisticas`): Pichichi, Asistencias, Golazos, Zamora (menos goles encajados por partido en portería), Paradones, MVP, Mejor nota media y Fijos (más partidos). Zamora y nota media piden un mínimo de 3 partidos. Las consultas aceptan un rango de fechas (`playerTotals`), así que una «temporada» es solo un filtro por fecha.
 - El perfil muestra «Tus números» (en todos tus grupos) e Inicio recuerda valorar el último partido jugado (7 días).
 - Las notas ajustan el nivel desde la fase 2c (abajo).
+
+## Marcador, goleadores y perfil de juego
+
+- **Marcador con goleadores** (issue #4): los partidos con acta muestran quién marcó en cada equipo, con `×N` si marcó varios y los goles en propia en el equipo contrario («p.p. Javi V.»). Sale de los contadores de `match_players` (sin minutos) en la ficha del partido, en «Últimos partidos» del grupo y en «Jugados» de `/partidos` (`src/lib/domain/scoreboard.ts`).
+- **Imagen para compartir:** «Compartir resultado» genera un PNG (`/partidos/[id]/imagen`, solo miembros del grupo) y lo comparte como archivo (WhatsApp…) o lo descarga en escritorio. No hay ninguna URL pública con los datos del partido.
+- **Perfil de juego** (issue #5): al valorar, se pueden votar seis habilidades estilo PES (Ataque, Técnica, Resistencia, Defensa, Potencia, Velocidad) de **1 a 5**, opcionales y con las mismas reglas que las notas (48 h, miembros del grupo, nunca a uno mismo). Se guardan en `player_skill_votes`.
+  - El radar (perfil y estadísticas del grupo) muestra la media de los votos de los **últimos 10 partidos** con votos de cada jugador, en todos sus grupos, en escala 20–100 (voto × 20).
+  - **Estimación inicial:** hasta que haya votos, se estima con la autoevaluación (físico → Resistencia/Velocidad/Potencia, técnica → Técnica/Ataque, táctica → Defensa, más un pequeño ajuste por posición), entre 1.5 y 4.5. Pesa como **2 votos** por habilidad y se va diluyendo con los votos reales. Sin autoevaluación, cada habilidad necesita 3 votos.
+  - **No cambian el nivel.** Corregir un acta mantiene los votos, salvo los de quien sale de la alineación (`src/lib/domain/skills.ts`).
 
 ## Las notas cuentan para el nivel (fase 2c)
 
@@ -75,7 +84,7 @@ Explicación completa con ejemplos (Elo + bonus, y cuándo se puede perder nivel
 
 - Las notas se pueden poner hasta **48 h después de guardar el acta**. Después se cierran y cada jugador recibe un **bonus** aparte del Elo del resultado:
   `bonus = 0.08 × (su media − la media del partido)`, con un máximo de **±0.15** por partido.
-- Solo cuentan las notas de **otros** jugadores (las propias se ignoran para el nivel), y hacen falta **3 o más** para tener bonus; la media del partido es la de los jugadores con bonus (mínimo 2).
+- Solo cuentan las notas de **otros** jugadores (nadie puede ponerse nota a sí mismo), y hacen falta **3 o más** para tener bonus; la media del partido es la de los jugadores con bonus (mínimo 2).
 - El cierre se hace al abrir la app (cierre perezoso) y en el cron diario (`closeDueRatings`). Cada cambio queda en `rating_history` con `source = 'ratings'` (`'match_result'` para el Elo, `'assessment'` para la autoevaluación).
 - **Corregir un acta** deshace el Elo y el bonus de ese partido y **reabre las notas** otras 48 h.
 - En el partido se ve el cambio total por jugador y el desglose «Notas +0.08»; el perfil muestra un punto por partido.
