@@ -6,6 +6,7 @@ import { ActionButton } from "@/components/app/action-button";
 import { PlayerAvatar } from "@/components/app/avatars";
 import { MatchResult } from "@/components/app/match-result";
 import { PageHeader, SectionTitle } from "@/components/app/page-header";
+import { ShareMatchButton } from "@/components/app/share-match-button";
 import { SpotsBar, spotsLabel } from "@/components/app/spots-bar";
 import { Button } from "@/components/ui/button";
 import { formatLevel, roundRating } from "@/lib/domain/level";
@@ -241,9 +242,17 @@ export default async function MatchPage({ params }: PageProps<"/partidos/[id]">)
         <MatchResult
           lineup={lineup}
           score={match.status === "played" ? { A: match.scoreA ?? 0, B: match.scoreB ?? 0 } : null}
+          playedAt={match.startsAt}
           meId={user.id}
           ratings={ratings.summary}
           mvpId={mvpId}
+        />
+      )}
+
+      {match.status === "played" && match.scoreA != null && match.scoreB != null && (
+        <ShareMatchButton
+          matchId={id}
+          text={`${match.groupName}: Equipo A ${match.scoreA} – ${match.scoreB} Equipo B`}
         />
       )}
 

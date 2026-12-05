@@ -2,18 +2,21 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PlayerAvatar } from "@/components/app/avatars";
 import { EmptyState, PageHeader } from "@/components/app/page-header";
+import { SkillsRadar } from "@/components/app/skills-radar";
 import { buildBoards, unitLabel } from "@/lib/domain/leaderboards";
 import { fullName, shortName } from "@/lib/domain/nickname";
 import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { idSchema } from "@/server/action";
 import { getMembership } from "@/server/authz";
-import { groupById, playerTotals, usersByIds } from "@/server/queries";
+import { groupById, playerSkills, playerTotals, usersByIds } from "@/server/queries";
+import { PlayerPicker } from "./player-picker";
 
 export const metadata: Metadata = { title: "Estadísticas del grupo" };
 
-export default async function GroupStatsPage({ params }: PageProps<"/grupos/[id]/estadisticas">) {
+export default async function GroupStatsPage({ params, searchParams }: PageProps<"/grupos/[id]/estadisticas">) {
   const { id } = await params;
+  const { jugador } = await searchParams;
   if (!idSchema.safeParse(id).success) notFound();
   const user = await requireUser();
   const [group, membership] = await Promise.all([groupById(id), getMembership(id, user.id)]);
@@ -22,11 +25,26 @@ export default async function GroupStatsPage({ params }: PageProps<"/grupos/[id]
   const totals = await playerTotals({ groupId: id });
   const boards = buildBoards(totals).filter((b) => b.entries.length > 0);
   const allBoards = buildBoards(totals, 1000);
-  const people = new Map((await usersByIds(totals.map((t) => t.userId))).map((u) => [u.userId, u]));
+  const people = new Map(
+    (await usersByIds([...new Set([user.id, ...totals.map((t) => t.userId)])])).map((u) => [u.userId, u]),
+  );
+  // Skills radar: anyone with stats in this group (co-members only), the viewer by default.
+  const subjectId = typeof jugador === "string" && people.has(jugador) ? jugador : user.id;
+  const skills = (await playerSkills([subjectId])).get(subjectId) ?? null;
+  const pickerOptions = [...people.values()]
+    .map((p) => ({ value: p.userId, label: p.userId === user.id ? "Tú" : fullName(p) }))
+    .sort((a, b) => (a.value === user.id ? -1 : b.value === user.id ? 1 : a.label.localeCompare(b.label, "es")));
 
   return (
     <>
       <PageHeader backHref={`/grupos/${id}`} title="Estadísticas" eyebrow={group.name} />
+      <section aria-labelledby="perfil-de-juego" className="flex flex-col gap-3">
+        <h2 id="perfil-de-juego" className="text-lg font-bold">
+          Perfil de juego
+        </h2>
+        {pickerOptions.length > 1 && <PlayerPicker value={subjectId} options={pickerOptions} />}
+        <SkillsRadar key={subjectId} profile={skills} self={subjectId === user.id} />
+      </section>
       {boards.length === 0 ? (
         <EmptyState
           title="Todavía no hay estadísticas"

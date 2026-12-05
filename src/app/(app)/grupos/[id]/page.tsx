@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/app/action-button";
 import { GroupAvatar, PlayerAvatar } from "@/components/app/avatars";
 import { MatchCard } from "@/components/app/match-card";
+import { PlayedMatchRow } from "@/components/app/played-match-card";
 import { EmptyState, PageHeader, SectionTitle } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { formatLevel } from "@/lib/domain/level";
@@ -12,8 +13,6 @@ import { buildBoards } from "@/lib/domain/leaderboards";
 import { fullName, shortName } from "@/lib/domain/nickname";
 import { FORMAT_LABEL } from "@/lib/domain/matches";
 import { formatEuros } from "@/lib/domain/money";
-import { formatShortDate } from "@/lib/domain/time";
-import { cn } from "@/lib/utils";
 import { requireUser } from "@/lib/session";
 import { POSITION_LABEL } from "@/lib/validation/profile";
 import { idSchema } from "@/server/action";
@@ -24,6 +23,7 @@ import {
   groupById,
   groupMembersList,
   pastMatchesForGroup,
+  scorersForMatches,
   playerTotals,
   upcomingMatchesForUser,
 } from "@/server/queries";
@@ -52,6 +52,7 @@ export default async function GroupPage({ params }: PageProps<"/grupos/[id]">) {
         playerTotals({ groupId: id }),
       ])
     : [[], [], null, [], []];
+  const pastScorers = await scorersForMatches(past.filter((m) => m.status === "played").map((m) => m.id));
   // Teaser for the stats card: current top scorer and MVP leader.
   const leaders = buildBoards(totals, 1);
   const topScorer = leaders.find((b) => b.key === "goals")?.entries[0];
@@ -188,28 +189,7 @@ export default async function GroupPage({ params }: PageProps<"/grupos/[id]">) {
           <SectionTitle id="ultimos">Últimos partidos</SectionTitle>
           <ul className="flex flex-col divide-y rounded-2xl border bg-card">
             {past.map((m) => (
-              <li key={m.id}>
-                <Link href={`/partidos/${m.id}`} className="flex items-center gap-3 px-4 py-3">
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-[15px] font-medium">{formatShortDate(m.startsAt)}</span>
-                    <span className="text-[13px] text-muted-foreground">{FORMAT_LABEL[m.format]}</span>
-                  </span>
-                  {m.status === "played" ? (
-                    <span className="font-display text-2xl font-bold tabular-nums">
-                      {m.scoreA}–{m.scoreB}
-                    </span>
-                  ) : (
-                    <span
-                      className={cn(
-                        "rounded-full px-2.5 py-1 text-xs font-semibold",
-                        m.status === "cancelled" ? "bg-destructive/15 text-destructive" : "bg-warning/15 text-warning",
-                      )}
-                    >
-                      {m.status === "cancelled" ? "Cancelado" : "Sin acta"}
-                    </span>
-                  )}
-                </Link>
-              </li>
+              <PlayedMatchRow key={m.id} match={m} scorers={pastScorers.get(m.id)} />
             ))}
           </ul>
         </section>

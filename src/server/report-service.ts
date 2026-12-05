@@ -1,7 +1,16 @@
 import "server-only";
 import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
 import { db } from "@/db";
-import { groupMembers, matches, matchPlayers, matchSignups, playerRatings, ratingHistory, users } from "@/db/schema";
+import {
+  groupMembers,
+  matches,
+  matchPlayers,
+  matchSignups,
+  playerRatings,
+  playerSkillVotes,
+  ratingHistory,
+  users,
+} from "@/db/schema";
 import { computeLevelChanges, isProvisional, type LevelChange } from "@/lib/domain/elo";
 import { clampRating } from "@/lib/domain/level";
 import { costPerPlayerCents } from "@/lib/domain/money";
@@ -179,13 +188,21 @@ export async function saveMatchReport(matchId: string, recordedBy: string, repor
     if (report.result && match.status === "open") match = (await closeLockedMatch(tx, match, now)).match;
 
     await tx.delete(matchPlayers).where(eq(matchPlayers.matchId, matchId));
-    // Ratings only make sense for people who played: drop those of anyone removed.
+    // Ratings and skill votes only make sense for people who played: drop those of anyone removed.
     await tx
       .delete(playerRatings)
       .where(
         and(
           eq(playerRatings.matchId, matchId),
           ids.length ? notInArray(playerRatings.ratedId, ids) : undefined,
+        ),
+      );
+    await tx
+      .delete(playerSkillVotes)
+      .where(
+        and(
+          eq(playerSkillVotes.matchId, matchId),
+          ids.length ? notInArray(playerSkillVotes.ratedId, ids) : undefined,
         ),
       );
     if (report.players.length) {

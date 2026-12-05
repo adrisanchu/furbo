@@ -45,7 +45,7 @@ Tras el partido, cualquiera del grupo puede poner nota (0–10, de medio en medi
 |---|---|
 | Fórmula | `bonus = 0.08 × (tu media − media del partido)` |
 | Límite | máximo **±0.15** por partido |
-| Qué notas cuentan | solo las de **otros** jugadores (la tuya propia se ignora para el nivel) |
+| Qué notas cuentan | solo las de **otros** jugadores (nadie puede ponerse nota a sí mismo) |
 | Mínimo | necesitas **3 o más** notas para tener bonus |
 | Media del partido | la media de las medias de los jugadores con bonus (hacen falta al menos 2) |
 

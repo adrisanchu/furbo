@@ -27,6 +27,8 @@ export const signupStatusEnum = pgEnum("signup_status", ["confirmed", "waitlist"
 export const teamEnum = pgEnum("team", ["A", "B"]);
 /** What produced a level change: the self-assessment, a match result (Elo) or the ratings bonus. */
 export const ratingSourceEnum = pgEnum("rating_source", ["assessment", "match_result", "ratings"]);
+/** PES-style skill axes (issue #5): attack, technique, stamina, defence, power, speed. */
+export const skillEnum = pgEnum("skill", ["att", "tec", "sta", "def", "pow", "spd"]);
 
 export const groups = pgTable(
   "groups",
@@ -239,6 +241,40 @@ export const playerRatings = pgTable(
     index("player_ratings_match_rated_idx").on(t.matchId, t.ratedId),
     index("player_ratings_rated_idx").on(t.ratedId),
     check("player_ratings_score_range", sql`${t.scoreHalves} between 0 and 20`),
+    check("player_ratings_not_self", sql`${t.raterId} <> ${t.ratedId}`),
+  ],
+);
+
+/**
+ * Optional skill votes (1–5 per axis) given alongside a rating (issue #5).
+ * Descriptive only: they feed the skills radar, never the level. Same rules as
+ * `player_ratings`: 48 h window, group members only, nobody votes for themselves.
+ */
+export const playerSkillVotes = pgTable(
+  "player_skill_votes",
+  {
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    raterId: uuid("rater_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ratedId: uuid("rated_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    skill: skillEnum("skill").notNull(),
+    score: integer("score").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    primaryKey({ columns: [t.matchId, t.raterId, t.ratedId, t.skill] }),
+    index("player_skill_votes_rated_idx").on(t.ratedId),
+    check("player_skill_votes_score_range", sql`${t.score} between 1 and 5`),
+    check("player_skill_votes_not_self", sql`${t.raterId} <> ${t.ratedId}`),
   ],
 );
 

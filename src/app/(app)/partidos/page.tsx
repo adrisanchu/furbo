@@ -3,15 +3,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MatchCard } from "@/components/app/match-card";
 import { EmptyState, SectionTitle } from "@/components/app/page-header";
+import { PlayedMatchRow } from "@/components/app/played-match-card";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/session";
-import { upcomingMatchesForUser } from "@/server/queries";
+import { pastMatchesForUser, scorersForMatches, upcomingMatchesForUser } from "@/server/queries";
 
 export const metadata: Metadata = { title: "Partidos" };
 
 export default async function MatchesPage() {
   const user = await requireUser();
-  const matches = await upcomingMatchesForUser(user.id);
+  const [matches, played] = await Promise.all([upcomingMatchesForUser(user.id), pastMatchesForUser(user.id)]);
+  const scorers = await scorersForMatches(played.map((m) => m.id));
   const mine = matches.filter((m) => m.myStatus === "confirmed" || m.myStatus === "waitlist");
   const others = matches.filter((m) => m.myStatus !== "confirmed" && m.myStatus !== "waitlist");
 
@@ -45,6 +47,17 @@ export default async function MatchesPage() {
           <Link href="/crear">Convocar un partido</Link>
         </Button>
       </section>
+
+      {played.length > 0 && (
+        <section aria-labelledby="jugados" className="flex flex-col gap-3">
+          <SectionTitle id="jugados">Jugados</SectionTitle>
+          <ul className="flex flex-col divide-y rounded-2xl border bg-card">
+            {played.map((m) => (
+              <PlayedMatchRow key={m.id} match={m} scorers={scorers.get(m.id)} showGroup />
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

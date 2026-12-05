@@ -4,6 +4,7 @@ import Link from "next/link";
 import { initials } from "@/components/app/avatars";
 import { LevelChart } from "@/components/app/level-chart";
 import { LevelIndicator } from "@/components/app/level-indicator";
+import { SkillsRadar } from "@/components/app/skills-radar";
 import { formatShortDate } from "@/lib/domain/time";
 import { formatRating } from "@/lib/domain/ratings";
 import { cn } from "@/lib/utils";
@@ -11,7 +12,7 @@ import { canChangeNickname, nextNicknameChangeAt } from "@/lib/domain/nickname";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/session";
 import { POSITION_LABEL, type Position } from "@/lib/validation/profile";
-import { hasPassword, levelHistory, myGroups, playerTotals } from "@/server/queries";
+import { hasPassword, levelHistory, myGroups, playerSkills, playerTotals } from "@/server/queries";
 import { PasswordForm } from "./password-form";
 import { ProfileForm } from "./profile-form";
 import { SignOutButton } from "./sign-out-button";
@@ -24,11 +25,12 @@ const monthFmt = new Intl.DateTimeFormat("es-ES", { month: "short", year: "numer
 
 export default async function ProfilePage() {
   const user = await requireUser();
-  const [groups, history, [totals], withPassword] = await Promise.all([
+  const [groups, history, [totals], withPassword, skills] = await Promise.all([
     myGroups(user.id),
     levelHistory(user.id),
     playerTotals({ userId: user.id }),
     hasPassword(user.id),
+    playerSkills([user.id]),
   ]);
   // One entry per match: the result row plus, once ratings closed, the bonus row.
   const timeline = history.reduce<
@@ -112,6 +114,13 @@ export default async function ProfilePage() {
           </p>
         </section>
       )}
+
+      <section aria-labelledby="perfil-de-juego" className="flex flex-col gap-3">
+        <h2 id="perfil-de-juego" className="text-lg font-bold">
+          Perfil de juego
+        </h2>
+        <SkillsRadar profile={skills.get(user.id) ?? null} self />
+      </section>
 
       <section aria-labelledby="evolucion" className="flex flex-col gap-3">
         <h2 id="evolucion" className="text-lg font-bold">
