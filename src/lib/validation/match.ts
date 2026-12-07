@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { parseEurosToCents } from "@/lib/domain/money";
 import { zonedLocalToUtc } from "@/lib/domain/time";
+import { lngLatSchema } from "./geo";
 
 const localDateTime = z
   .string()
@@ -12,12 +13,17 @@ const intInRange = (min: number, max: number, message: string) =>
     .trim()
     .refine((v) => /^\d+$/.test(v) && Number(v) >= min && Number(v) <= max, { message });
 
-/** Match form (PRD §5.4). Dates are Madrid wall time from datetime-local inputs. */
+/**
+ * Match form (PRD §5.4). Dates are Madrid wall time from datetime-local
+ * inputs; the location point is resolved by the action.
+ */
 export const matchFormSchema = z
   .object({
     startsAt: localDateTime,
     durationMin: intInRange(30, 240, "Entre 30 y 240 minutos"),
     locationLabel: z.string().trim().max(160, "Máximo 160 caracteres"),
+    /** Picked from a suggestion or on the map; null = group base or geocode the label. */
+    locationPoint: lngLatSchema.nullable(),
     format: z.enum(["f5", "f7", "f11"]),
     maxPlayers: intInRange(2, 30, "Entre 2 y 30 jugadores"),
     minPlayers: intInRange(2, 30, "Entre 2 y 30 jugadores"),

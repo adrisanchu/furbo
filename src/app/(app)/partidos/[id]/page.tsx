@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/app/action-button";
 import { PlayerAvatar } from "@/components/app/avatars";
+import { LocationMap } from "@/components/app/location-map";
 import { MatchResult } from "@/components/app/match-result";
 import { PageHeader, SectionTitle } from "@/components/app/page-header";
 import { ShareMatchButton } from "@/components/app/share-match-button";
@@ -190,15 +191,20 @@ export default async function MatchPage({ params }: PageProps<"/partidos/[id]">)
         </div>
       )}
 
-      <section aria-label="Lugar" className="flex items-center gap-3 rounded-2xl border bg-card p-4">
-        <MapPin aria-hidden="true" className="size-5 flex-none text-muted-foreground" />
-        <span className="min-w-0 flex-1 text-[15px]">{match.locationLabel}</span>
-        <Button asChild variant="outline" size="lg">
-          <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
-            <Navigation aria-hidden="true" />
-            Cómo llegar
-          </a>
-        </Button>
+      <section aria-label="Lugar" className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
+        {match.location && (
+          <LocationMap mode="preview" point={match.location} label={`Mapa: ${match.locationLabel}`} />
+        )}
+        <div className="flex items-center gap-3">
+          <MapPin aria-hidden="true" className="size-5 flex-none text-muted-foreground" />
+          <span className="min-w-0 flex-1 text-[15px]">{match.locationLabel}</span>
+          <Button asChild variant="outline" size="lg">
+            <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
+              <Navigation aria-hidden="true" />
+              Cómo llegar
+            </a>
+          </Button>
+        </div>
       </section>
 
       {!isCancelled && (

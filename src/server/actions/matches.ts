@@ -3,6 +3,7 @@
 import { and, count, eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { db } from "@/db";
+import type { LngLat } from "@/db/geography";
 import { groups, matches, matchSignups } from "@/db/schema";
 import { matchFormSchema, toMatchValues, type MatchFormValues } from "@/lib/validation/match";
 import { matchReportSchema, type MatchReportInput } from "@/lib/validation/report";
@@ -19,12 +20,16 @@ async function groupIdOf(matchId: string) {
   return m.groupId;
 }
 
-/** Location: empty means the group's base. Geocoded only when it differs. */
-async function resolveLocation(groupId: string, label: string) {
+/**
+ * Where a match is played: a point picked in the form wins; an empty label
+ * (or the base's) means the group base; any other label is geocoded.
+ */
+async function resolveLocation(groupId: string, label: string, point: LngLat | null) {
   const [group] = await db
     .select({ baseLabel: groups.baseLabel, baseLocation: groups.baseLocation })
     .from(groups)
     .where(eq(groups.id, groupId));
+  if (point) return { locationLabel: label || group!.baseLabel, location: point };
   if (!label || label === group!.baseLabel) {
     return { locationLabel: group!.baseLabel, location: group!.baseLocation };
   }
@@ -36,11 +41,12 @@ export async function createMatch(groupId: string, input: MatchFormValues) {
   return runAction(async () => {
     idSchema.parse(groupId);
     const { user } = await requireAdmin(groupId);
-    const values = toMatchValues(matchFormSchema.parse(input));
+    const parsed = matchFormSchema.parse(input);
+    const values = toMatchValues(parsed);
     const now = new Date();
     if (values.startsAt <= now) throw new ActionError("El partido tiene que ser en el futuro.");
     if (values.signupDeadline <= now) throw new ActionError("La fecha límite de inscripción ya ha pasado.");
-    const location = await resolveLocation(groupId, values.locationLabel);
+    const location = await resolveLocation(groupId, values.locationLabel, parsed.locationPoint);
     const [match] = await db
       .insert(matches)
       .values({ ...values, ...location, groupId, createdBy: user.id })
@@ -53,17 +59,19 @@ export async function updateMatch(matchId: string, input: MatchFormValues) {
   return runAction(async () => {
     const groupId = await groupIdOf(matchId);
     await requireAdmin(groupId);
-    const values = toMatchValues(matchFormSchema.parse(input));
+    const parsed = matchFormSchema.parse(input);
+    const values = toMatchValues(parsed);
     const [current] = await db.select().from(matches).where(eq(matches.id, matchId));
     if (!current) throw new ActionError("Ese partido no existe.");
     if (current.status !== "open" && current.status !== "closed") {
       throw new ActionError("Este partido ya no se puede editar.");
     }
 
-    const location =
-      values.locationLabel && values.locationLabel !== current.locationLabel
-        ? await resolveLocation(groupId, values.locationLabel)
-        : { locationLabel: current.locationLabel, location: current.location };
+    // An empty label goes back to the group base, so it's always resolved.
+    const unchanged = !parsed.locationPoint && values.locationLabel !== "" && values.locationLabel === current.locationLabel;
+    const location = unchanged
+      ? { locationLabel: current.locationLabel, location: current.location }
+      : await resolveLocation(groupId, values.locationLabel, parsed.locationPoint);
     const schedule = { startsAt: values.startsAt, durationMin: values.durationMin, ...location };
 
     if (current.status === "closed") {

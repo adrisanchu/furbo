@@ -27,10 +27,12 @@ export default async function NewMatchPage({ params }: PageProps<"/grupos/[id]/p
       <MatchForm
         groupId={id}
         baseLabel={group.baseLabel}
+        baseLocation={group.baseLocation}
         defaults={{
           startsAt,
           durationMin: "60",
           locationLabel: "",
+          locationPoint: null,
           format: group.defaultFormat,
           maxPlayers: String(max),
           minPlayers: String(defaultMinPlayers(max)),

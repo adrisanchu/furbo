@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { DateTimeField } from "@/components/form/date-time-field";
+import { PlaceField } from "@/components/form/place-field";
 import { SelectField } from "@/components/form/select-field";
 import { TextField } from "@/components/form/text-field";
 import { Button } from "@/components/ui/button";
 import { FieldDescription } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
+import type { LngLat } from "@/db/geography";
 import { defaultMinPlayers, FORMAT_LABEL, FORMAT_PLAYERS, type MatchFormat } from "@/lib/domain/matches";
 import { matchFormSchema, type MatchFormValues } from "@/lib/validation/match";
 import { createMatch, updateMatch } from "@/server/actions/matches";
@@ -19,12 +21,14 @@ export function MatchForm({
   matchId,
   defaults,
   baseLabel,
+  baseLocation,
   closed,
 }: {
   groupId: string;
   matchId?: string;
   defaults: MatchFormValues;
   baseLabel: string;
+  baseLocation: LngLat | null;
   /** Closed matches only allow changing time and place. */
   closed?: boolean;
 }) {
@@ -60,16 +64,16 @@ export function MatchForm({
         />
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <TextField
-          control={form.control}
-          name="locationLabel"
-          label="Lugar"
-          placeholder={baseLabel}
-          autoComplete="off"
-        />
-        <FieldDescription className="text-[13px]">Déjalo vacío para jugar en la base del grupo.</FieldDescription>
-      </div>
+      <PlaceField
+        control={form.control}
+        name="locationLabel"
+        pointName="locationPoint"
+        label="Lugar"
+        placeholder={baseLabel}
+        near={baseLocation}
+        fallbackPoint={baseLocation}
+        description="Déjalo vacío para jugar en la base del grupo."
+      />
 
       {closed ? (
         <p className="rounded-xl border border-dashed p-3.5 text-[13px] text-muted-foreground">

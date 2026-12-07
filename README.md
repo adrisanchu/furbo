@@ -78,6 +78,13 @@ pnpm dev
   - **Estimación inicial:** hasta que haya votos, se estima con la autoevaluación (físico → Resistencia/Velocidad/Potencia, técnica → Técnica/Ataque, táctica → Defensa, más un pequeño ajuste por posición), entre 1.5 y 4.5. Pesa como **2 votos** por habilidad y se va diluyendo con los votos reales. Sin autoevaluación, cada habilidad necesita 3 votos.
   - **No cambian el nivel.** Corregir un acta mantiene los votos, salvo los de quien sale de la alineación (`src/lib/domain/skills.ts`).
 
+## Ubicaciones y mapas
+
+- **Sugerencias al escribir** la base de un grupo o el lugar de un partido (desde 3 letras): vienen de [Photon](https://photon.komoot.io) (Komoot, datos de OpenStreetMap) a través de nuestro servidor (`/api/geo/buscar`, solo con sesión iniciada), así que la IP de los jugadores no llega a terceros. Se priorizan los sitios cerca de la base del grupo, o de España si aún no hay base.
+- **Elegir una sugerencia** guarda su punto exacto. También se puede **marcar en el mapa** (tocar o arrastrar el pin): se propone un nombre para ese punto (`/api/geo/reverse`), pero se puede llamar como se quiera («Campo del cole»). Si se escribe texto libre sin elegir nada, al guardar se busca con Nominatim como antes (con caché en `geocode_cache`).
+- **Mapas** con [MapLibre](https://maplibre.org) y teselas de [OpenFreeMap](https://openfreemap.org) (gratis, sin clave): estilo Liberty en el tema claro y Dark en los oscuros. Se ven en el formulario, en la ficha del grupo y junto a «Cómo llegar» en el partido. Las teselas se piden desde el navegador; solo se carga MapLibre en las páginas que muestran un mapa.
+- En un partido, dejar el lugar vacío (también al editar) vuelve a la base del grupo.
+
 ## Las notas cuentan para el nivel (fase 2c)
 
 Explicación completa con ejemplos (Elo + bonus, y cuándo se puede perder nivel aunque ganes): [docs/nivel.md](docs/nivel.md).

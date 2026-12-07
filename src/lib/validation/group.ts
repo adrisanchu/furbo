@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { parseEurosToCents } from "@/lib/domain/money";
+import { lngLatSchema } from "./geo";
 
-/** Group form (PRD §5.2). Values are strings as typed; `toGroupValues` converts them. */
+/**
+ * Group form (PRD §5.2). Values are strings as typed; `toGroupValues` converts
+ * them (the base point is resolved by the action).
+ */
 export const groupFormSchema = z.object({
   name: z.string().trim().min(2, "Ponle un nombre de al menos 2 letras").max(60, "Máximo 60 caracteres"),
   description: z.string().trim().max(280, "Máximo 280 caracteres"),
@@ -11,6 +15,8 @@ export const groupFormSchema = z.object({
     .trim()
     .min(3, "Indica dónde jugáis: campo, dirección o barrio")
     .max(160, "Máximo 160 caracteres"),
+  /** Picked from a suggestion or on the map; null = geocode `baseLabel` on save. */
+  basePoint: lngLatSchema.nullable(),
   referenceRating: z
     .string()
     .trim()
@@ -35,6 +41,7 @@ export const EMPTY_GROUP: GroupFormValues = {
   description: "",
   visibility: "public",
   baseLabel: "",
+  basePoint: null,
   referenceRating: "5.0",
   defaultFormat: "f7",
   defaultCourtPrice: "",

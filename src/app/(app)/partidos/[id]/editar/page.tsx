@@ -19,6 +19,7 @@ export default async function EditMatchPage({ params }: PageProps<"/partidos/[id
   const membership = await getMembership(match.groupId, user.id);
   if (membership?.status !== "active" || membership.role !== "admin") notFound();
   if (match.status !== "open" && match.status !== "closed") notFound();
+  const atBase = match.locationLabel === match.groupBaseLabel;
 
   return (
     <>
@@ -27,11 +28,13 @@ export default async function EditMatchPage({ params }: PageProps<"/partidos/[id
         groupId={match.groupId}
         matchId={id}
         baseLabel={match.groupBaseLabel}
+        baseLocation={match.groupBaseLocation}
         closed={match.status === "closed"}
         defaults={{
           startsAt: utcToZonedLocal(match.startsAt),
           durationMin: String(match.durationMin),
-          locationLabel: match.locationLabel === match.groupBaseLabel ? "" : match.locationLabel,
+          locationLabel: atBase ? "" : match.locationLabel,
+          locationPoint: atBase ? null : match.location,
           format: match.format,
           maxPlayers: String(match.maxPlayers),
           minPlayers: String(match.minPlayers),

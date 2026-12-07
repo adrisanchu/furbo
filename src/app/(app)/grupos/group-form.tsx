@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { PlaceField } from "@/components/form/place-field";
 import { SelectField } from "@/components/form/select-field";
 import { TextField } from "@/components/form/text-field";
 import { Button } from "@/components/ui/button";
@@ -119,18 +120,15 @@ export function GroupForm({
         )}
       />
 
-      <div className="flex flex-col gap-1.5">
-        <TextField
-          control={form.control}
-          name="baseLabel"
-          label="Base (dónde soléis jugar)"
-          placeholder="Polideportivo La Elipa, Madrid"
-          autoComplete="off"
-        />
-        <FieldDescription className="text-[13px]">
-          Buscamos la ubicación en OpenStreetMap. Se guarda la del grupo, nunca la tuya.
-        </FieldDescription>
-      </div>
+      <PlaceField
+        control={form.control}
+        name="baseLabel"
+        pointName="basePoint"
+        label="Base (dónde soléis jugar)"
+        placeholder="Polideportivo La Elipa, Madrid"
+        near={defaults.basePoint}
+        description="Elige una sugerencia o marca el punto en el mapa. Se guarda la ubicación del grupo, nunca la tuya."
+      />
 
       <div className="grid grid-cols-2 gap-3">
         <TextField
