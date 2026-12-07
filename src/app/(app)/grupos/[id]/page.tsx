@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/app/action-button";
 import { GroupAvatar, PlayerAvatar } from "@/components/app/avatars";
+import { LocationMap } from "@/components/app/location-map";
 import { MatchCard } from "@/components/app/match-card";
 import { PlayedMatchRow } from "@/components/app/played-match-card";
 import { EmptyState, PageHeader, SectionTitle } from "@/components/app/page-header";
@@ -101,6 +102,14 @@ export default async function GroupPage({ params }: PageProps<"/grupos/[id]">) {
         </div>
         {group.description && <p className="text-[15px] leading-normal text-muted-foreground">{group.description}</p>}
         <div className="grid grid-cols-[1fr_auto] items-end gap-3 rounded-2xl border bg-card p-4">
+          {group.baseLocation && (
+            <LocationMap
+              mode="preview"
+              point={group.baseLocation}
+              label={`Mapa de la base: ${group.baseLabel}`}
+              className="col-span-2 h-36"
+            />
+          )}
           <div className="flex min-w-0 flex-col gap-1.5">
             <span className="flex items-start gap-1.5 text-sm">
               <MapPin aria-hidden="true" className="mt-0.5 size-4 flex-none text-muted-foreground" />

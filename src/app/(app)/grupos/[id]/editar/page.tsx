@@ -30,6 +30,7 @@ export default async function EditGroupPage({ params }: PageProps<"/grupos/[id]/
           description: group.description ?? "",
           visibility: group.visibility,
           baseLabel: group.baseLabel,
+          basePoint: group.baseLocation,
           referenceRating: group.referenceRating.toFixed(1),
           defaultFormat: group.defaultFormat,
           defaultCourtPrice:

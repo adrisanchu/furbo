@@ -6,6 +6,9 @@ import { geocodeCache } from "@/db/schema";
 
 export type GeocodeResult = { location: LngLat; displayName: string };
 
+/** Identifies us to the OSM-based services (Nominatim, Photon). */
+export const GEO_USER_AGENT = process.env.NOMINATIM_USER_AGENT || "Futgrup/0.1 (https://futgrup.com)";
+
 function normalize(query: string) {
   return query.trim().toLowerCase().replace(/\s+/g, " ");
 }
@@ -31,7 +34,7 @@ export async function geocode(query: string): Promise<GeocodeResult | null> {
   let result: GeocodeResult | null = null;
   try {
     const res = await fetch(url, {
-      headers: { "User-Agent": process.env.NOMINATIM_USER_AGENT || "Futgrup/0.1 (https://futgrup.com)" },
+      headers: { "User-Agent": GEO_USER_AGENT },
       signal: AbortSignal.timeout(5000),
       cache: "no-store",
     });

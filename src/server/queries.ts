@@ -280,6 +280,7 @@ export async function matchById(matchId: string) {
       ratingsClosedAt: matches.ratingsClosedAt,
       createdBy: matches.createdBy,
       groupBaseLabel: groups.baseLabel,
+      groupBaseLocation: groups.baseLocation,
     })
     .from(matches)
     .innerJoin(groups, eq(groups.id, matches.groupId))

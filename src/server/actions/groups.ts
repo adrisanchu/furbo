@@ -34,21 +34,22 @@ async function planOfUser(userId: string): Promise<Plan> {
 export async function createGroup(input: GroupFormValues) {
   return runAction(async () => {
     const user = await requireUser();
-    const values = toGroupValues(groupFormSchema.parse(input));
+    const parsed = groupFormSchema.parse(input);
+    const values = toGroupValues(parsed);
     // Plan quota: free users own up to 2 public groups; private groups are premium.
     const plan = planOf(user.plan);
     const quota = checkGroupQuota(plan, await ownedGroupCounts(user.id), values.visibility);
     if (!quota.ok) throw new ActionError(quotaMessage(quota.reason, plan));
-    const geo = await geocode(values.baseLabel);
+    const baseLocation = parsed.basePoint ?? (await geocode(values.baseLabel))?.location ?? null;
     const id = await db.transaction(async (tx) => {
       const [group] = await tx
         .insert(groups)
-        .values({ ...values, baseLocation: geo?.location ?? null, createdBy: user.id, ownerId: user.id })
+        .values({ ...values, baseLocation, createdBy: user.id, ownerId: user.id })
         .returning({ id: groups.id });
       await tx.insert(groupMembers).values({ groupId: group!.id, userId: user.id, role: "admin" });
       return group!.id;
     });
-    return { id, located: Boolean(geo) };
+    return { id, located: Boolean(baseLocation) };
   });
 }
 
@@ -56,7 +57,8 @@ export async function updateGroup(groupId: string, input: GroupFormValues) {
   return runAction(async () => {
     idSchema.parse(groupId);
     await requireAdmin(groupId);
-    const values = toGroupValues(groupFormSchema.parse(input));
+    const parsed = groupFormSchema.parse(input);
+    const values = toGroupValues(parsed);
     const [current] = await db
       .select({ baseLabel: groups.baseLabel, visibility: groups.visibility, ownerId: groups.ownerId })
       .from(groups)
@@ -72,7 +74,10 @@ export async function updateGroup(groupId: string, input: GroupFormValues) {
     }
     let located = true;
     const update: Partial<typeof groups.$inferInsert> = values;
-    if (current?.baseLabel !== values.baseLabel) {
+    if (parsed.basePoint) {
+      // Picked from a suggestion or adjusted on the map.
+      update.baseLocation = parsed.basePoint;
+    } else if (current.baseLabel !== values.baseLabel) {
       const geo = await geocode(values.baseLabel);
       update.baseLocation = geo?.location ?? null;
       located = Boolean(geo);
