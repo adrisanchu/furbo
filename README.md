@@ -85,6 +85,13 @@ pnpm dev
 - **Mapas** con [MapLibre](https://maplibre.org) y teselas de [OpenFreeMap](https://openfreemap.org) (gratis, sin clave): estilo Liberty en el tema claro y Dark en los oscuros. Se ven en el formulario, en la ficha del grupo y junto a «Cómo llegar» en el partido. Las teselas se piden desde el navegador; solo se carga MapLibre en las páginas que muestran un mapa.
 - En un partido, dejar el lugar vacío (también al editar) vuelve a la base del grupo.
 
+## Descubrir grupos (fase 3)
+
+- **Buscador de grupos públicos** (`/grupos`): por nombre o zona, **cerca de mí** (ubicación del navegador) o de una **zona elegida** (sugerencias de Photon), con radio de 5, 10, 25 o 50 km, y por **rango de nivel** (nivel medio calculado del grupo). Con una ubicación, los resultados salen por distancia («a 3,2 km»), con PostGIS (`ST_DWithin` + `<->` sobre el índice GIST de `groups.base_location`).
+- **Privacidad:** la ubicación del jugador se redondea en el navegador a 2 decimales (≈1 km) antes de ir a la URL y nunca se guarda.
+- **Vista de mapa:** un pin por grupo, el punto de búsqueda y la tarjeta del grupo que toques. Los grupos sin base en el mapa solo salen en la lista.
+- Los filtros viven en la URL (`?lat&lng&zona&km&nivel&vista`), así que «atrás» y los enlaces compartidos los conservan (`src/lib/domain/discovery.ts`).
+
 ## Las notas cuentan para el nivel (fase 2c)
 
 Explicación completa con ejemplos (Elo + bonus, y cuándo se puede perder nivel aunque ganes): [docs/nivel.md](docs/nivel.md).
