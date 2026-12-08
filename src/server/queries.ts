@@ -14,6 +14,7 @@ import {
   ratingHistory,
   users,
 } from "@/db/schema";
+import { isFullLevelRange, type DiscoveryFilters } from "@/lib/domain/discovery";
 import type { PlayerTotals } from "@/lib/domain/leaderboards";
 import { shortName } from "@/lib/domain/nickname";
 import { scorersByTeam, type Scorer, type Team } from "@/lib/domain/scoreboard";
@@ -28,9 +29,12 @@ import {
 
 /** Read-side queries. Authorization is the caller's job (pages check membership). */
 
+// These fragments name `"groups"."id"` by hand: in single-table selects
+// (`.from(groups)` with no join) Drizzle renders `${groups.id}` as a bare
+// "id", which inside the subqueries resolves to users.id / matches.id.
 const membersCount = sql<number>`(
   select count(*)::int from group_members gm
-  where gm.group_id = ${groups.id} and gm.status = 'active'
+  where gm.group_id = "groups"."id" and gm.status = 'active'
 )`;
 
 /**
@@ -40,13 +44,13 @@ const membersCount = sql<number>`(
 const groupLevel = sql<number>`coalesce((
   select avg(u.rating)::float8 from group_members gm
   join users u on u.id = gm.user_id
-  where gm.group_id = ${groups.id} and gm.status = 'active' and u.rating is not null
+  where gm.group_id = "groups"."id" and gm.status = 'active' and u.rating is not null
     and exists (
       select 1 from match_players mp join matches m on m.id = mp.match_id
-      where mp.user_id = u.id and m.group_id = ${groups.id}
+      where mp.user_id = u.id and m.group_id = "groups"."id"
         and m.status = 'played' and m.starts_at > now() - interval '6 months'
     )
-), ${groups.referenceRating})`;
+), "groups"."reference_rating")`;
 
 const groupCard = {
   id: groups.id,
@@ -84,13 +88,26 @@ export async function myGroups(userId: string) {
     .orderBy(asc(groups.name));
 }
 
-export async function publicGroups(userId: string, query?: string) {
-  const q = query?.trim();
+/**
+ * Public groups for the search (PRD §5.3). With a centre: only groups whose
+ * base is within `km`, nearest first (GIST index on base_location), with the
+ * distance in metres. Without one: most members first. The level range
+ * filters on the computed group level.
+ */
+export async function publicGroups(
+  userId: string,
+  { q, near, km, level }: Pick<DiscoveryFilters, "q" | "near" | "km" | "level">,
+) {
+  const centre = near ? sql`ST_SetSRID(ST_MakePoint(${near.lng}, ${near.lat}), 4326)::geography` : null;
   return db
     .select({
       ...groupCard,
+      baseLocation: groups.baseLocation,
+      distance: centre
+        ? sql<number | null>`ST_Distance("groups"."base_location", ${centre})::float8`
+        : sql<number | null>`null::float8`,
       myStatus: sql<string | null>`(
-        select gm.status from group_members gm where gm.group_id = ${groups.id} and gm.user_id = ${userId}
+        select gm.status from group_members gm where gm.group_id = "groups"."id" and gm.user_id = ${userId}
       )`,
     })
     .from(groups)
@@ -98,9 +115,15 @@ export async function publicGroups(userId: string, query?: string) {
       and(
         eq(groups.visibility, "public"),
         q ? or(ilike(groups.name, `%${q}%`), ilike(groups.baseLabel, `%${q}%`)) : undefined,
+        centre ? sql`ST_DWithin("groups"."base_location", ${centre}, ${km * 1000})` : undefined,
+        isFullLevelRange(level) ? undefined : sql`${groupLevel} between ${level[0]} and ${level[1]}`,
       ),
     )
-    .orderBy(desc(membersCount), asc(groups.name))
+    .orderBy(
+      ...(centre
+        ? [sql`"groups"."base_location" <-> ${centre}`]
+        : [desc(membersCount), asc(groups.name)]),
+    )
     .limit(50);
 }
 
