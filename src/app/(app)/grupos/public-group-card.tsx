@@ -23,7 +23,7 @@ export type PublicGroup = {
 export function PublicGroupCard({ group }: { group: PublicGroup }) {
   return (
     <div className="flex flex-col gap-3 rounded-2xl border bg-card p-3.5">
-      <Link href={`/grupos/${group.id}`} className="flex items-center gap-3.5">
+      <Link href={`/g/${group.id}`} className="flex items-center gap-3.5">
         <GroupAvatar id={group.id} name={group.name} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[15px] font-semibold">{group.name}</span>

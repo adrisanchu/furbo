@@ -231,6 +231,27 @@ export async function upcomingMatchesForUser(userId: string, opts: { groupId?: s
     .limit(opts.limit ?? 50);
 }
 
+/**
+ * Upcoming matches of a PUBLIC group for its public page (no sign-up data).
+ * Callers must check the group is public; the filter here is a second guard.
+ */
+export async function publicUpcomingMatches(groupId: string, limit = 5) {
+  return db
+    .select(matchCard)
+    .from(matches)
+    .innerJoin(groups, eq(groups.id, matches.groupId))
+    .where(
+      and(
+        eq(matches.groupId, groupId),
+        eq(groups.visibility, "public"),
+        inArray(matches.status, ["open", "closed"]),
+        gt(matches.startsAt, sql`now()`),
+      ),
+    )
+    .orderBy(asc(matches.startsAt))
+    .limit(limit);
+}
+
 /** Past or cancelled matches of a group (most recent first). */
 export async function pastMatchesForGroup(groupId: string, limit = 10) {
   return db

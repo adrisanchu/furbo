@@ -1,12 +1,13 @@
 import { CalendarPlus, ChevronRight, Lock, MapPin, MessageCircle, Settings, Trophy, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ActionButton } from "@/components/app/action-button";
 import { GroupAvatar, PlayerAvatar } from "@/components/app/avatars";
 import { LocationMap } from "@/components/app/location-map";
 import { MatchCard } from "@/components/app/match-card";
 import { PlayedMatchRow } from "@/components/app/played-match-card";
+import { ShareLinkButton } from "@/components/app/share-link-button";
 import { EmptyState, PageHeader, SectionTitle } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { formatLevel } from "@/lib/domain/level";
@@ -17,7 +18,7 @@ import { formatEuros } from "@/lib/domain/money";
 import { requireUser } from "@/lib/session";
 import { POSITION_LABEL } from "@/lib/validation/profile";
 import { idSchema } from "@/server/action";
-import { joinPublicGroup, leaveGroup } from "@/server/actions/groups";
+import { leaveGroup } from "@/server/actions/groups";
 import { getMembership } from "@/server/authz";
 import {
   groupBalances,
@@ -41,8 +42,11 @@ export default async function GroupPage({ params }: PageProps<"/grupos/[id]">) {
   const isMember = membership?.status === "active";
   const isAdmin = isMember && membership.role === "admin";
   const isOwner = isMember && group?.ownerId === user.id;
-  // Private groups are invisible to non-members (PRD §5.3).
-  if (!isMember && group.visibility === "private") notFound();
+  // Private groups are invisible to non-members (PRD §5.3); public ones have a public page.
+  if (!isMember) {
+    if (group.visibility === "private") notFound();
+    redirect(`/g/${id}`);
+  }
 
   const [members, matches, balances, past, totals] = isMember
     ? await Promise.all([
@@ -70,6 +74,9 @@ export default async function GroupPage({ params }: PageProps<"/grupos/[id]">) {
         backHref="/grupos"
         actions={
           <>
+            {group.visibility === "public" && (
+              <ShareLinkButton path={`/g/${id}`} title={group.name} text={`Únete a «${group.name}» en Futgrup`} />
+            )}
             {group.whatsappUrl && isMember && (
               <Button asChild variant="outline" size="lg">
                 <a href={group.whatsappUrl} target="_blank" rel="noopener noreferrer">
@@ -125,21 +132,6 @@ export default async function GroupPage({ params }: PageProps<"/grupos/[id]">) {
           </div>
         </div>
       </section>
-
-      {!isMember && (
-        <section className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">
-            Únete para ver sus partidos, apuntarte y ver quién juega.
-          </p>
-          {membership?.status === "banned" ? (
-            <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">No puedes unirte a este grupo.</p>
-          ) : (
-            <ActionButton size="xl" className="halo" action={joinPublicGroup.bind(null, id)} success={`Ya eres de «${group.name}»`}>
-              Unirme al grupo
-            </ActionButton>
-          )}
-        </section>
-      )}
 
       {isMember && (
         <Link

@@ -91,6 +91,8 @@ pnpm dev
 - **Privacidad:** la ubicación del jugador se redondea en el navegador a 2 decimales (≈1 km) antes de ir a la URL y nunca se guarda.
 - **Vista de mapa:** un pin por grupo, el punto de búsqueda y la tarjeta del grupo que toques. Los grupos sin base en el mapa solo salen en la lista.
 - Los filtros viven en la URL (`?lat&lng&zona&km&nivel&vista`), así que «atrás» y los enlaces compartidos los conservan (`src/lib/domain/discovery.ts`).
+- **Página pública del grupo** (`/g/[id]`, sin iniciar sesión): nombre, descripción, base con mapa, nivel medio, número de miembros y próximos partidos (hora, plazas y precio), **sin nombres de nadie**. Sin cuenta, «Únete a Futgrup para jugar» lleva al registro y vuelve al grupo (`?next=`); con cuenta, «Unirme al grupo». Los grupos privados dan 404, y a los miembros se les lleva a `/grupos/[id]` (que a su vez manda a los no miembros a la página pública).
+- **Compartir grupo:** en los grupos públicos, el botón de compartir de la cabecera envía el enlace `/g/[id]`; WhatsApp y compañía muestran una vista previa con nombre, base, nivel y miembros (`opengraph-image.tsx`). `metadataBase` usa la URL pública de la app para que esas imágenes apunten al dominio correcto.
 
 ## Las notas cuentan para el nivel (fase 2c)
 
