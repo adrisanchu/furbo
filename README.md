@@ -81,6 +81,7 @@ pnpm dev
 ## Ubicaciones y mapas
 
 - **Sugerencias al escribir** la base de un grupo o el lugar de un partido (desde 3 letras): vienen de [Photon](https://photon.komoot.io) (Komoot, datos de OpenStreetMap) a través de nuestro servidor (`/api/geo/buscar`, solo con sesión iniciada), así que la IP de los jugadores no llega a terceros. Se priorizan los sitios cerca de la base del grupo, o de España si aún no hay base.
+- **Si Photon no responde** (es una instancia pública y gratuita que a veces va muy lenta o se cae), el campo lo dice en vez de «Sin sugerencias» y ofrece «Buscar «…»»: una búsqueda explícita con Nominatim (permitida por su política, a diferencia de buscar mientras se escribe), con la misma forma de resultados.
 - **Elegir una sugerencia** guarda su punto exacto. También se puede **marcar en el mapa** (tocar o arrastrar el pin): se propone un nombre para ese punto (`/api/geo/reverse`), pero se puede llamar como se quiera («Campo del cole»). Si se escribe texto libre sin elegir nada, al guardar se busca con Nominatim como antes (con caché en `geocode_cache`).
 - **Mapas** con [MapLibre](https://maplibre.org) y teselas de [OpenFreeMap](https://openfreemap.org) (gratis, sin clave): estilo Liberty en el tema claro y Dark en los oscuros. Se ven en el formulario, en la ficha del grupo y junto a «Cómo llegar» en el partido. Las teselas se piden desde el navegador; solo se carga MapLibre en las páginas que muestran un mapa.
 - En un partido, dejar el lugar vacío (también al editar) vuelve a la base del grupo.
@@ -88,6 +89,8 @@ pnpm dev
 ## Descubrir grupos (fase 3)
 
 - **Buscador de grupos públicos** (`/grupos`): por nombre o zona, **cerca de mí** (ubicación del navegador) o de una **zona elegida** (sugerencias de Photon), con radio de 5, 10, 25 o 50 km, y por **rango de nivel** (nivel medio calculado del grupo). Con una ubicación, los resultados salen por distancia («a 3,2 km»), con PostGIS (`ST_DWithin` + `<->` sobre el índice GIST de `groups.base_location`).
+- **Orden de la lista:** más cerca (solo con ubicación, y por defecto entonces), más miembros (por defecto sin ubicación), nivel de más a menos o de menos a más, y nombre (`?orden=`). Cambiar de ubicación vuelve al orden por defecto.
+- **Privado o público de un vistazo:** candado para los privados y globo para los públicos, en «Mis grupos», en la ficha del grupo y al elegir la visibilidad.
 - **Privacidad:** la ubicación del jugador se redondea en el navegador a 2 decimales (≈1 km) antes de ir a la URL y nunca se guarda.
 - **Vista de mapa:** un pin por grupo, el punto de búsqueda y la tarjeta del grupo que toques. Los grupos sin base en el mapa solo salen en la lista.
 - Los filtros viven en la URL (`?lat&lng&zona&km&nivel&vista`), así que «atrás» y los enlaces compartidos los conservan (`src/lib/domain/discovery.ts`).

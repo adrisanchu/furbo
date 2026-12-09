@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GroupAvatar } from "@/components/app/avatars";
 import { EmptyState, SectionTitle } from "@/components/app/page-header";
+import { VisibilityIcon } from "@/components/app/visibility-icon";
 import { Button } from "@/components/ui/button";
 import { discoverySearch, isFullLevelRange, parseDiscoveryParams } from "@/lib/domain/discovery";
 import { formatLevel } from "@/lib/domain/level";
@@ -59,6 +60,9 @@ export default async function GroupsPage({ searchParams }: PageProps<"/grupos">)
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex items-center gap-2">
                       <span className="truncate text-[15px] font-semibold">{g.name}</span>
+                      <span title={g.visibility === "private" ? "Grupo privado" : "Grupo público"} className="flex">
+                        <VisibilityIcon visibility={g.visibility} className="text-muted-foreground" />
+                      </span>
                       {g.role === "admin" && (
                         <span className="flex-none rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
                           Admin
@@ -83,7 +87,7 @@ export default async function GroupsPage({ searchParams }: PageProps<"/grupos">)
       <section aria-labelledby="descubrir" className="flex flex-col gap-3">
         <SectionTitle id="descubrir">Grupos públicos</SectionTitle>
         {/* Keyed on the URL so local filter state resets on back/forward. */}
-        <DiscoveryFilters key={discoverySearch(filters)} filters={filters} />
+        <DiscoveryFilters key={discoverySearch(filters)} filters={filters} count={toJoin.length} />
         {toJoin.length === 0 ? (
           <p className="rounded-2xl border border-dashed bg-card p-[18px] text-sm text-muted-foreground">
             {emptyMessage}

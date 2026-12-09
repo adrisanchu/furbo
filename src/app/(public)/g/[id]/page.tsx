@@ -8,6 +8,7 @@ import { GroupAvatar } from "@/components/app/avatars";
 import { LocationMap } from "@/components/app/location-map";
 import { MatchCard } from "@/components/app/match-card";
 import { EmptyState, SectionTitle } from "@/components/app/page-header";
+import { VisibilityIcon } from "@/components/app/visibility-icon";
 import { Button } from "@/components/ui/button";
 import { formatLevel } from "@/lib/domain/level";
 import { FORMAT_LABEL } from "@/lib/domain/matches";
@@ -54,7 +55,8 @@ export default async function PublicGroupPage({ params }: PageProps<"/g/[id]">) 
         <div className="flex items-start gap-4">
           <GroupAvatar id={group.id} name={group.name} className="size-14 rounded-2xl text-lg" />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="text-[13px] text-muted-foreground">
+            <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+              <VisibilityIcon visibility="public" decorative />
               Grupo público · {FORMAT_LABEL[group.defaultFormat]}
             </span>
             <h1 className="text-[26px] leading-tight font-bold tracking-[-0.02em]">{group.name}</h1>

@@ -1,4 +1,4 @@
-import { CalendarPlus, ChevronRight, Lock, MapPin, MessageCircle, Settings, Trophy, UserPlus } from "lucide-react";
+import { CalendarPlus, ChevronRight, MapPin, MessageCircle, Settings, Trophy, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -8,6 +8,7 @@ import { LocationMap } from "@/components/app/location-map";
 import { MatchCard } from "@/components/app/match-card";
 import { PlayedMatchRow } from "@/components/app/played-match-card";
 import { ShareLinkButton } from "@/components/app/share-link-button";
+import { VisibilityIcon } from "@/components/app/visibility-icon";
 import { EmptyState, PageHeader, SectionTitle } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { formatLevel } from "@/lib/domain/level";
@@ -101,7 +102,7 @@ export default async function GroupPage({ params }: PageProps<"/grupos/[id]">) {
           <GroupAvatar id={group.id} name={group.name} className="size-14 rounded-2xl text-lg" />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-              {group.visibility === "private" && <Lock aria-hidden="true" className="size-3.5" />}
+              <VisibilityIcon visibility={group.visibility} decorative />
               {group.visibility === "public" ? "Grupo público" : "Grupo privado"} · {FORMAT_LABEL[group.defaultFormat]}
             </span>
             <h1 className="text-[26px] leading-tight font-bold tracking-[-0.02em]">{group.name}</h1>

@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { VisibilityIcon } from "@/components/app/visibility-icon";
 import { PlaceField } from "@/components/form/place-field";
 import { SelectField } from "@/components/form/select-field";
 import { TextField } from "@/components/form/text-field";
@@ -104,6 +105,7 @@ export function GroupForm({
                       className="sr-only"
                     />
                     <span className="flex items-center gap-1.5 text-[15px] font-semibold">
+                      <VisibilityIcon visibility={value} decorative className="size-4" />
                       {label}
                       {locked && (
                         <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-warning uppercase">
