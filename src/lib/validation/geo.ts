@@ -14,6 +14,8 @@ export const placeSearchSchema = z.object({
   lng: coord(-180, 180).optional(),
   lat: coord(-90, 90).optional(),
   zoom: z.coerce.number().int().min(1).max(18).optional(),
+  /** `exacto`: an explicit search (button), answered by Nominatim instead of Photon. */
+  modo: z.enum(["exacto"]).optional(),
 });
 
 /** Query string of `/api/geo/reverse`. */

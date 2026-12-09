@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import type { LngLat } from "@/db/geography";
 import { geocodeCache } from "@/db/schema";
+import { formatNominatimResults, type Place } from "@/lib/domain/geo";
 
 export type GeocodeResult = { location: LngLat; displayName: string };
 
@@ -53,4 +54,32 @@ export async function geocode(query: string): Promise<GeocodeResult | null> {
     .values({ query: key, location: result?.location ?? null, displayName: result?.displayName ?? null })
     .onConflictDoNothing();
   return result;
+}
+
+/**
+ * Explicit place search with Nominatim, the fallback when Photon is down.
+ * Only for searches the user asks for with a button: Nominatim's usage policy
+ * forbids search-as-you-type. Cached a day; null when Nominatim fails too.
+ */
+export async function searchNominatim(query: string): Promise<Place[] | null> {
+  const url = new URL("https://nominatim.openstreetmap.org/search");
+  url.search = new URLSearchParams({
+    q: query.trim(),
+    format: "jsonv2",
+    addressdetails: "1",
+    limit: "6",
+    "accept-language": "es",
+  }).toString();
+  try {
+    const res = await fetch(url, {
+      headers: { "User-Agent": GEO_USER_AGENT },
+      signal: AbortSignal.timeout(6000),
+      next: { revalidate: 86400 },
+    });
+    if (!res.ok) return null;
+    return formatNominatimResults(await res.json());
+  } catch (err) {
+    console.warn("[nominatim] search failed:", (err as Error).message);
+    return null;
+  }
 }

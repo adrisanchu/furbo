@@ -90,15 +90,26 @@ export async function myGroups(userId: string) {
 
 /**
  * Public groups for the search (PRD §5.3). With a centre: only groups whose
- * base is within `km`, nearest first (GIST index on base_location), with the
- * distance in metres. Without one: most members first. The level range
- * filters on the computed group level.
+ * base is within `km`, with the distance in metres ("distancia" orders by the
+ * GIST index on base_location). Other orders: members, level either way, or
+ * name. The level range filters on the computed group level.
  */
 export async function publicGroups(
   userId: string,
-  { q, near, km, level }: Pick<DiscoveryFilters, "q" | "near" | "km" | "level">,
+  { q, near, km, level, sort }: Pick<DiscoveryFilters, "q" | "near" | "km" | "level" | "sort">,
 ) {
   const centre = near ? sql`ST_SetSRID(ST_MakePoint(${near.lng}, ${near.lat}), 4326)::geography` : null;
+  const byName = sql`lower("groups"."name")`;
+  const order =
+    sort === "distancia" && centre
+      ? [sql`"groups"."base_location" <-> ${centre}`]
+      : sort === "nivel-desc"
+        ? [sql`${groupLevel} desc`, byName]
+        : sort === "nivel-asc"
+          ? [sql`${groupLevel} asc`, byName]
+          : sort === "nombre"
+            ? [byName]
+            : [desc(membersCount), byName];
   return db
     .select({
       ...groupCard,
@@ -119,11 +130,7 @@ export async function publicGroups(
         isFullLevelRange(level) ? undefined : sql`${groupLevel} between ${level[0]} and ${level[1]}`,
       ),
     )
-    .orderBy(
-      ...(centre
-        ? [sql`"groups"."base_location" <-> ${centre}`]
-        : [desc(membersCount), asc(groups.name)]),
-    )
+    .orderBy(...order)
     .limit(50);
 }
 

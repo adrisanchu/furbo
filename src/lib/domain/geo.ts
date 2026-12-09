@@ -111,3 +111,42 @@ export function formatPhotonResults(body: unknown): Place[] {
   return places;
 }
 
+/** A Nominatim `/search?format=jsonv2&addressdetails=1` result (fields we use). */
+type NominatimResult = {
+  osm_type?: string;
+  osm_id?: number;
+  lat?: string;
+  lon?: string;
+  name?: string;
+  address?: Record<string, string | undefined>;
+};
+
+/**
+ * Formats Nominatim results like Photon's (same titles and labels), so the
+ * fallback search looks identical. Nominatim is only used for explicit
+ * searches: its usage policy forbids search-as-you-type.
+ */
+export function formatNominatimResults(body: unknown): Place[] {
+  if (!Array.isArray(body)) return [];
+  return formatPhotonResults({
+    features: (body as NominatimResult[]).map((r): PhotonFeature => {
+      const a = r.address ?? {};
+      return {
+        geometry: { type: "Point", coordinates: [Number(r.lon), Number(r.lat)] },
+        properties: {
+          osm_type: r.osm_type?.charAt(0).toUpperCase(),
+          osm_id: r.osm_id,
+          name: r.name || undefined,
+          housenumber: a.house_number,
+          street: a.road ?? a.pedestrian,
+          locality: a.suburb ?? a.neighbourhood ?? a.quarter,
+          district: a.city_district,
+          city: a.city ?? a.town ?? a.village ?? a.municipality,
+          state: a.state ?? a.province,
+          country: a.country,
+          countrycode: a.country_code?.toUpperCase(),
+        },
+      };
+    }),
+  });
+}

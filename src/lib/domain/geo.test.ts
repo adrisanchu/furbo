@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPhotonPlace, formatPhotonResults, isValidLngLat, PLACE_LABEL_MAX, type PhotonFeature } from "./geo";
+import { formatNominatimResults, formatPhotonPlace, formatPhotonResults, isValidLngLat, PLACE_LABEL_MAX, type PhotonFeature } from "./geo";
 
 const at = (properties: PhotonFeature["properties"], coordinates: unknown = [-3.65, 40.42]): PhotonFeature => ({
   geometry: { type: "Point", coordinates },
@@ -94,5 +94,27 @@ describe("isValidLngLat", () => {
     expect(isValidLngLat({ lng: Number.NaN, lat: 0 })).toBe(false);
     expect(isValidLngLat({ lng: "1", lat: 0 })).toBe(false);
     expect(isValidLngLat(null)).toBe(false);
+  });
+});
+
+describe("formatNominatimResults", () => {
+  it("formats results like Photon's", () => {
+    const body = [
+      {
+        osm_type: "relation",
+        osm_id: 342563,
+        lat: "38.3436365",
+        lon: "-0.4881708",
+        name: "Alacant / Alicante",
+        address: { city: "Alacant / Alicante", province: "Alacant / Alicante", state: "Comunitat Valenciana", country: "España", country_code: "es" },
+      },
+      { osm_type: "way", osm_id: 7, lat: "40.4", lon: "-3.7", name: "", address: { road: "Calle de Alcalá", house_number: "50", city: "Madrid", country_code: "es" } },
+      { osm_type: "node", osm_id: 9, lat: "nope", lon: "-3.7", name: "Sin punto" },
+    ];
+    expect(formatNominatimResults(body)).toEqual([
+      { id: "R342563", title: "Alacant / Alicante", subtitle: "", label: "Alacant / Alicante", lng: -0.4881708, lat: 38.3436365 },
+      { id: "W7", title: "Calle de Alcalá, 50", subtitle: "Madrid", label: "Calle de Alcalá, 50, Madrid", lng: -3.7, lat: 40.4 },
+    ]);
+    expect(formatNominatimResults({ error: "x" })).toEqual([]);
   });
 });
