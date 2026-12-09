@@ -159,6 +159,33 @@ async function main() {
     { groupId: domingo.id, userId: rest[1].id, role: "member" },
   ]);
 
+  // Public groups Álex isn't in, spread around Madrid (and one in Valencia),
+  // so the distance search and its map have something to show.
+  const discoverable = [
+    { name: "Fútbol 7 Getafe", base: "Getafe Central, Getafe", at: { lng: -3.7305, lat: 40.3065 }, ref: 6.5, format: "f7" },
+    { name: "Martes en Vallecas", base: "Campo de Fútbol de Vallecas, Madrid", at: { lng: -3.6506, lat: 40.3926 }, ref: 4.5, format: "f5" },
+    { name: "Las Rozas F11", base: "Ciudad deportiva, Las Rozas", at: { lng: -3.874, lat: 40.4925 }, ref: 7.5, format: "f11" },
+    { name: "Pachanga Valencia", base: "Polideportivo Benicalap, Valencia", at: { lng: -0.3967, lat: 39.4937 }, ref: 5, format: "f7" },
+  ] as const;
+  const extra = await db
+    .insert(groups)
+    .values(
+      discoverable.map((g, i) => ({
+        name: g.name,
+        visibility: "public" as const,
+        baseLabel: g.base,
+        baseLocation: g.at,
+        referenceRating: g.ref,
+        defaultFormat: g.format,
+        createdBy: rest[2 + i]!.id,
+        ownerId: rest[2 + i]!.id,
+      })),
+    )
+    .returning({ id: groups.id });
+  await db
+    .insert(groupMembers)
+    .values(extra.map((g, i) => ({ groupId: g.id, userId: rest[2 + i]!.id, role: "admin" as const })));
+
   const [thursdayMatch] = await db
     .insert(matches)
     .values({
@@ -324,7 +351,7 @@ async function main() {
   );
 
   console.info(
-    `Seeded ${inserted.length} players, 2 groups, 1 open match, 1 played and 1 awaiting its report.\n` +
+    `Seeded ${inserted.length} players, 6 groups (4 public to discover), 1 open match, 1 played and 1 awaiting its report.\n` +
       `Log in as ${alex.email} (premium) or ${javi.email} (free) / ${SEED_PASSWORD}`,
   );
   process.exit(0);

@@ -1,58 +1,17 @@
 "use client";
 
-import * as maplibregl from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
-import { useTheme } from "next-themes";
 import { useEffect, useRef } from "react";
 import type { LngLat } from "@/db/geography";
 import { SPAIN_CENTER } from "@/lib/domain/geo";
 import type { LocationMapProps } from "./location-map";
-
-// The bundle can't find MapLibre's worker next to itself (it looks it up from
-// `import.meta.url`), so emit it as an asset and point MapLibre at it.
-maplibregl.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
-
-/** OpenFreeMap vector styles (free, no key; OSM data via OpenMapTiles). */
-const STYLE_URL = {
-  light: "https://tiles.openfreemap.org/styles/liberty",
-  dark: "https://tiles.openfreemap.org/styles/dark",
-};
-
-const LOCALE = {
-  "AttributionControl.ToggleAttribution": "Mostrar créditos del mapa",
-  "NavigationControl.ZoomIn": "Acercar",
-  "NavigationControl.ZoomOut": "Alejar",
-  "NavigationControl.ResetBearing": "Orientar al norte",
-  "Marker.Title": "Ubicación",
-  "Map.Title": "Mapa",
-  "CooperativeGesturesHandler.WindowsHelpText": "Usa Ctrl + rueda del ratón para hacer zoom",
-  "CooperativeGesturesHandler.MacHelpText": "Usa ⌘ + rueda del ratón para hacer zoom",
-  "CooperativeGesturesHandler.MobileHelpText": "Usa dos dedos para mover el mapa",
-};
-
-/** Neighbourhood level with a point (surrounding streets in view); a whole-Spain view while there's nothing to show. */
-const POINT_ZOOM = 14;
-const EMPTY_ZOOM = 4.5;
-
-function pinElement() {
-  const el = document.createElement("div");
-  el.className = "location-pin";
-  el.innerHTML = `<svg width="34" height="44" viewBox="0 0 34 44" aria-hidden="true">
-    <path d="M17 43c-1-1.5-15-17.5-15-27a15 15 0 0 1 30 0c0 9.5-14 25.5-15 27Z"
-      fill="var(--primary)" stroke="var(--primary-foreground)" stroke-width="2.5"/>
-    <circle cx="17" cy="16" r="5.5" fill="var(--primary-foreground)"/>
-  </svg>`;
-  return el;
-}
+import { createMap, EMPTY_ZOOM, maplibregl, pinElement, POINT_ZOOM, useMapStyleUrl, useThemedStyle } from "./maplibre";
 
 export function LocationMapCanvas({ point, center, mode, onPick, label }: Omit<LocationMapProps, "className">) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
-  const styleRef = useRef<string | null>(null);
   const onPickRef = useRef(onPick);
-  const { resolvedTheme } = useTheme();
-  const styleUrl = resolvedTheme === "light" ? STYLE_URL.light : STYLE_URL.dark;
+  const styleUrl = useMapStyleUrl();
   const picker = mode === "picker";
 
   useEffect(() => {
@@ -62,7 +21,7 @@ export function LocationMapCanvas({ point, center, mode, onPick, label }: Omit<L
   // Create the map once per mode; theme and point changes are applied below.
   useEffect(() => {
     const start = point ?? center ?? SPAIN_CENTER;
-    const map = new maplibregl.Map({
+    const map = createMap({
       container: containerRef.current!,
       style: styleUrl,
       center: [start.lng, start.lat],
@@ -70,18 +29,8 @@ export function LocationMapCanvas({ point, center, mode, onPick, label }: Omit<L
       interactive: picker,
       // One finger scrolls the page; two move the map.
       cooperativeGestures: picker,
-      attributionControl: { compact: true },
-      locale: LOCALE,
-      fadeDuration: 0,
     });
     mapRef.current = map;
-    styleRef.current = styleUrl;
-    // The compact attribution opens on load and covers small maps; the ⓘ button still shows it.
-    map.once("load", () => {
-      const attrib = map.getContainer().querySelector(".maplibregl-ctrl-attrib");
-      attrib?.classList.remove("maplibregl-compact-show");
-      attrib?.removeAttribute("open");
-    });
     if (picker) {
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
       map.on("click", (e) => {
@@ -98,11 +47,7 @@ export function LocationMapCanvas({ point, center, mode, onPick, label }: Omit<L
     // eslint-disable-next-line react-hooks/exhaustive-deps -- recreated only when the mode changes
   }, [picker]);
 
-  useEffect(() => {
-    if (!mapRef.current || styleRef.current === styleUrl) return;
-    styleRef.current = styleUrl;
-    mapRef.current.setStyle(styleUrl);
-  }, [styleUrl]);
+  useThemedStyle(mapRef, styleUrl);
 
   function setMarker(at: LngLat) {
     const map = mapRef.current;

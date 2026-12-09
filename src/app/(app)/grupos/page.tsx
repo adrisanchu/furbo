@@ -1,23 +1,32 @@
-import { Lock, Plus, Search, UsersRound } from "lucide-react";
+import { Plus, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActionButton } from "@/components/app/action-button";
 import { GroupAvatar } from "@/components/app/avatars";
 import { EmptyState, SectionTitle } from "@/components/app/page-header";
+import { VisibilityIcon } from "@/components/app/visibility-icon";
 import { Button } from "@/components/ui/button";
+import { discoverySearch, isFullLevelRange, parseDiscoveryParams } from "@/lib/domain/discovery";
 import { formatLevel } from "@/lib/domain/level";
 import { requireUser } from "@/lib/session";
-import { joinPublicGroup } from "@/server/actions/groups";
 import { myGroups, publicGroups } from "@/server/queries";
+import { DiscoveryFilters } from "./discovery-filters";
+import { DiscoveryMap } from "./discovery-map";
+import { PublicGroupCard } from "./public-group-card";
 
 export const metadata: Metadata = { title: "Grupos" };
 
 export default async function GroupsPage({ searchParams }: PageProps<"/grupos">) {
   const user = await requireUser();
-  const { q } = await searchParams;
-  const query = typeof q === "string" ? q : "";
-  const [mine, discover] = await Promise.all([myGroups(user.id), publicGroups(user.id, query)]);
+  const filters = parseDiscoveryParams(await searchParams);
+  const [mine, discover] = await Promise.all([myGroups(user.id), publicGroups(user.id, filters)]);
   const toJoin = discover.filter((g) => g.myStatus !== "active");
+  const where = filters.near ? ` a menos de ${filters.km} km de ${filters.zone ?? "ti"}` : "";
+  const emptyMessage =
+    filters.q || filters.near || !isFullLevelRange(filters.level)
+      ? `No hay grupos públicos${filters.q ? ` que coincidan con «${filters.q}»` : ""}${where}${
+          isFullLevelRange(filters.level) ? "" : ` con nivel ${filters.level[0]}–${filters.level[1]}`
+        }.${filters.near && filters.km < 50 ? " Prueba con más distancia." : ""}`
+      : "No hay más grupos públicos por ahora.";
 
   return (
     <>
@@ -51,6 +60,9 @@ export default async function GroupsPage({ searchParams }: PageProps<"/grupos">)
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex items-center gap-2">
                       <span className="truncate text-[15px] font-semibold">{g.name}</span>
+                      <span title={g.visibility === "private" ? "Grupo privado" : "Grupo público"} className="flex">
+                        <VisibilityIcon visibility={g.visibility} className="text-muted-foreground" />
+                      </span>
                       {g.role === "admin" && (
                         <span className="flex-none rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
                           Admin
@@ -74,60 +86,19 @@ export default async function GroupsPage({ searchParams }: PageProps<"/grupos">)
 
       <section aria-labelledby="descubrir" className="flex flex-col gap-3">
         <SectionTitle id="descubrir">Grupos públicos</SectionTitle>
-        <form role="search" className="relative">
-          <label htmlFor="buscar" className="sr-only">
-            Buscar grupos
-          </label>
-          <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-muted-foreground" />
-          <input
-            id="buscar"
-            name="q"
-            type="search"
-            defaultValue={query}
-            placeholder="Nombre, campo o barrio"
-            className="h-[52px] w-full rounded-xl border bg-card pr-3.5 pl-11 text-[15px] outline-none placeholder:text-subtle focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          />
-        </form>
-        <p className="text-[13px] text-muted-foreground">
-          La búsqueda por cercanía y el mapa llegan pronto. De momento, busca por nombre o zona.
-        </p>
+        {/* Keyed on the URL so local filter state resets on back/forward. */}
+        <DiscoveryFilters key={discoverySearch(filters)} filters={filters} count={toJoin.length} />
         {toJoin.length === 0 ? (
           <p className="rounded-2xl border border-dashed bg-card p-[18px] text-sm text-muted-foreground">
-            {query ? `No hay grupos públicos que coincidan con «${query}».` : "No hay más grupos públicos por ahora."}
+            {emptyMessage}
           </p>
+        ) : filters.view === "mapa" ? (
+          <DiscoveryMap groups={toJoin} centre={filters.near} />
         ) : (
           <ul className="flex flex-col gap-2.5">
             {toJoin.map((g) => (
-              <li key={g.id} className="flex flex-col gap-3 rounded-2xl border bg-card p-3.5">
-                <Link href={`/grupos/${g.id}`} className="flex items-center gap-3.5">
-                  <GroupAvatar id={g.id} name={g.name} />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate text-[15px] font-semibold">{g.name}</span>
-                    <span className="truncate text-[13px] text-muted-foreground">
-                      {g.membersCount} {g.membersCount === 1 ? "miembro" : "miembros"} · {g.baseLabel}
-                    </span>
-                  </span>
-                  <span className="flex flex-col items-end">
-                    <span className="font-display text-2xl leading-none font-bold">{formatLevel(g.level)}</span>
-                    <span className="text-[11px] text-muted-foreground">nivel medio</span>
-                  </span>
-                </Link>
-                {g.myStatus === "banned" ? (
-                  <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-                    <Lock aria-hidden="true" className="size-3.5" /> No puedes unirte a este grupo
-                  </span>
-                ) : (
-                  <ActionButton
-                    variant="outline"
-                    size="lg"
-                    className="border-primary text-accent-foreground gamer:text-primary"
-                    action={joinPublicGroup.bind(null, g.id)}
-                    success={`Ya eres de «${g.name}»`}
-                    redirectTo={`/grupos/${g.id}`}
-                  >
-                    Unirme
-                  </ActionButton>
-                )}
+              <li key={g.id}>
+                <PublicGroupCard group={g} />
               </li>
             ))}
           </ul>

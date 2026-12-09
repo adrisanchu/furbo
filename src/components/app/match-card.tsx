@@ -30,14 +30,15 @@ function priceLine(m: MatchCardData) {
   return price != null ? { label: "Si te apuntas ahora", value: formatEuros(price) } : { label: "", value: null };
 }
 
-/** Compact match card for lists (PRD §6.1 "Tarjeta de partido"). */
-export function MatchCard({ match }: { match: MatchCardData }) {
+/**
+ * Compact match card for lists (PRD §6.1 "Tarjeta de partido"). Links to the
+ * match unless `href` is null (the public group page, where visitors can't open it).
+ */
+export function MatchCard({ match, href = `/partidos/${match.id}` }: { match: MatchCardData; href?: string | null }) {
   const price = priceLine(match);
-  return (
-    <Link
-      href={`/partidos/${match.id}`}
-      className="flex flex-col gap-3.5 rounded-2xl border bg-card p-4 transition-colors hover:border-subtle"
-    >
+  const className = "flex flex-col gap-3.5 rounded-2xl border bg-card p-4";
+  const body = (
+    <>
       <div className="flex gap-3.5">
         <div className="flex w-14 flex-none flex-col items-center justify-center rounded-xl bg-muted py-2">
           <span className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground">{formatDow(match.startsAt)}</span>
@@ -74,6 +75,13 @@ export function MatchCard({ match }: { match: MatchCardData }) {
           {price.value && <span className="font-display text-xl font-bold text-foreground">{price.value}</span>}
         </div>
       )}
+    </>
+  );
+  return href ? (
+    <Link href={href} className={`${className} transition-colors hover:border-subtle`}>
+      {body}
     </Link>
+  ) : (
+    <div className={className}>{body}</div>
   );
 }

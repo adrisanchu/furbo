@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Chakra_Petch, Inter } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { absoluteUrl } from "@/lib/app-url";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -17,6 +18,8 @@ const chakra = Chakra_Petch({
 });
 
 export const metadata: Metadata = {
+  // Absolute links in shared previews (og:image) point at the public origin, e.g. https://futgrup.com.
+  metadataBase: new URL(absoluteUrl("/")),
   title: { default: "Futgrup", template: "%s · Futgrup" },
   description: "El partido con tus amigos, organizado en un minuto.",
   applicationName: "Futgrup",

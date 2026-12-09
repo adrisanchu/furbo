@@ -1,19 +1,14 @@
 "use client";
 
-import { Command as CommandPrimitive } from "cmdk";
-import { Check, MapPin, MapPinned, Search } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { Check, MapPinned } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { useController, type Control, type FieldPath, type FieldValues } from "react-hook-form";
 import { LocationMap } from "@/components/app/location-map";
 import { Button } from "@/components/ui/button";
-import { Command, CommandEmpty, CommandItem, CommandList } from "@/components/ui/command";
 import { Field, FieldDescription, FieldError, FieldTitle } from "@/components/ui/field";
-import { Spinner } from "@/components/ui/spinner";
 import type { LngLat } from "@/db/geography";
 import type { Place } from "@/lib/domain/geo";
-
-const MIN_QUERY = 3;
-const DEBOUNCE_MS = 300;
+import { PlaceCombobox } from "./place-combobox";
 
 type Props<T extends FieldValues> = {
   control: Control<T>;
@@ -56,47 +51,12 @@ export function PlaceField<T extends FieldValues>({
   const value = (rawValue as string | undefined) ?? "";
   const point = rawPoint as LngLat | null;
 
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<{ query: string; places: Place[] } | null>(null);
-  const [focused, setFocused] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [picking, setPicking] = useState(false);
   const [suggestion, setSuggestion] = useState<Place | null>(null);
 
-  const trimmed = query.trim();
-  const searching = trimmed.length >= MIN_QUERY;
-  const places = searching && results?.query === trimmed ? results.places : [];
-  const loading = searching && results?.query !== trimmed;
-  const open = focused && searching;
-
-  const nearLng = near?.lng;
-  const nearLat = near?.lat;
-  useEffect(() => {
-    if (trimmed.length < MIN_QUERY) return;
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      const params = new URLSearchParams({ q: trimmed });
-      if (nearLng != null && nearLat != null) {
-        params.set("lng", String(nearLng));
-        params.set("lat", String(nearLat));
-      }
-      try {
-        const res = await fetch(`/api/geo/buscar?${params}`, { signal: controller.signal });
-        const body = res.ok ? ((await res.json()) as { places: Place[] }) : { places: [] };
-        setResults({ query: trimmed, places: body.places });
-      } catch (err) {
-        if ((err as Error).name !== "AbortError") setResults({ query: trimmed, places: [] });
-      }
-    }, DEBOUNCE_MS);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [trimmed, nearLng, nearLat]);
-
   function type(next: string) {
     setLabel(next);
-    setQuery(next);
     setSuggestion(null);
     // An empty label means "no place" (or the group base): forget any point.
     if (!next.trim()) {
@@ -112,7 +72,6 @@ export function PlaceField<T extends FieldValues>({
     setPoint({ lng: place.lng, lat: place.lat });
     setPinned(false);
     setSuggestion(null);
-    setQuery("");
   }
 
   async function pickOnMap(next: LngLat) {
@@ -140,66 +99,19 @@ export function PlaceField<T extends FieldValues>({
       <FieldTitle aria-hidden="true" className="text-[13px] font-semibold text-muted-foreground">
         {label}
       </FieldTitle>
-      <Command
-        shouldFilter={false}
+      <PlaceCombobox
+        name={inputName}
+        inputRef={inputRef}
+        value={value}
+        onValueChange={type}
+        onPick={pick}
+        onBlur={onBlur}
         label={label}
-        className="relative overflow-visible rounded-none! bg-transparent p-0"
-      >
-        <div className="relative">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <CommandPrimitive.Input
-            name={inputName}
-            ref={inputRef}
-            value={value}
-            onValueChange={type}
-            onFocus={() => setFocused(true)}
-            onBlur={() => {
-              setFocused(false);
-              onBlur();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") setQuery("");
-            }}
-            placeholder={placeholder}
-            aria-invalid={fieldState.invalid}
-            className="h-[52px] w-full min-w-0 rounded-xl border border-input bg-card pr-10 pl-10 text-[15px] outline-none placeholder:text-subtle focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-card"
-          />
-          {loading && open && <Spinner className="absolute top-1/2 right-3.5 -translate-y-1/2 text-muted-foreground" />}
-        </div>
-        {open && (
-          <CommandList
-            // Keep focus in the input so a tap on a suggestion isn't lost to blur.
-            onMouseDown={(e) => e.preventDefault()}
-            className="absolute top-full right-0 left-0 z-50 mt-1.5 max-h-80 rounded-xl border bg-popover p-1 shadow-lg"
-          >
-            {!loading && (
-              <CommandEmpty className="px-3 py-3 text-left text-[13px] text-muted-foreground">
-                Sin sugerencias. Puedes dejarlo así o marcarlo en el mapa.
-              </CommandEmpty>
-            )}
-            {places.map((place) => (
-              <CommandItem
-                key={place.id}
-                value={place.id}
-                onSelect={() => pick(place)}
-                className="items-start gap-2.5 rounded-lg px-2.5 py-2"
-              >
-                <MapPin aria-hidden="true" className="mt-0.5 text-muted-foreground" />
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-[15px] font-medium">{place.title}</span>
-                  {place.subtitle && (
-                    <span className="truncate text-[13px] text-muted-foreground">{place.subtitle}</span>
-                  )}
-                </span>
-              </CommandItem>
-            ))}
-            <p className="px-2.5 pt-1 pb-1.5 text-[11px] text-subtle">Datos © OpenStreetMap · Photon</p>
-          </CommandList>
-        )}
-      </Command>
+        placeholder={placeholder}
+        near={near}
+        invalid={fieldState.invalid}
+        emptyText="Sin sugerencias. Puedes dejarlo así o marcarlo en el mapa."
+      />
       {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
       {description && <FieldDescription className="text-[13px]">{description}</FieldDescription>}
     </Field>
