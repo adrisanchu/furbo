@@ -11,6 +11,22 @@ import type { Place } from "@/lib/domain/geo";
 const MIN_QUERY = 3;
 const DEBOUNCE_MS = 300;
 
+type Results = {
+  query: string;
+  places: Place[];
+  /** The provider didn't answer (as opposed to answering with nothing). */
+  unavailable?: boolean;
+  /** Came from the explicit search button. */
+  exact?: boolean;
+};
+
+async function fetchPlaces(params: URLSearchParams, signal?: AbortSignal) {
+  const res = await fetch(`/api/geo/buscar?${params}`, { signal });
+  if (res.status === 503 || res.status >= 500) return { places: [], unavailable: true };
+  const body = res.ok ? ((await res.json()) as { places: Place[] }) : { places: [] };
+  return { places: body.places };
+}
+
 type Props = {
   value: string;
   onValueChange: (value: string) => void;
@@ -48,13 +64,15 @@ export function PlaceCombobox({
   autoFocus,
 }: Props) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<{ query: string; places: Place[] } | null>(null);
+  const [results, setResults] = useState<Results | null>(null);
   const [focused, setFocused] = useState(false);
+  const [exactPending, setExactPending] = useState(false);
 
   const trimmed = query.trim();
   const searching = trimmed.length >= MIN_QUERY;
-  const places = searching && results?.query === trimmed ? results.places : [];
-  const loading = searching && results?.query !== trimmed;
+  const current = searching && results?.query === trimmed ? results : null;
+  const places = current?.places ?? [];
+  const loading = (searching && !current) || exactPending;
   const open = focused && searching;
 
   const nearLng = near?.lng;
@@ -69,11 +87,9 @@ export function PlaceCombobox({
         params.set("lat", String(nearLat));
       }
       try {
-        const res = await fetch(`/api/geo/buscar?${params}`, { signal: controller.signal });
-        const body = res.ok ? ((await res.json()) as { places: Place[] }) : { places: [] };
-        setResults({ query: trimmed, places: body.places });
+        setResults({ query: trimmed, ...(await fetchPlaces(params, controller.signal)) });
       } catch (err) {
-        if ((err as Error).name !== "AbortError") setResults({ query: trimmed, places: [] });
+        if ((err as Error).name !== "AbortError") setResults({ query: trimmed, places: [], unavailable: true });
       }
     }, DEBOUNCE_MS);
     return () => {
@@ -81,6 +97,20 @@ export function PlaceCombobox({
       controller.abort();
     };
   }, [trimmed, nearLng, nearLat]);
+
+  /** Photon is down: one explicit search, answered by Nominatim. */
+  async function searchExact() {
+    const q = trimmed;
+    setExactPending(true);
+    try {
+      const found = await fetchPlaces(new URLSearchParams({ q, modo: "exacto" }));
+      setResults({ query: q, ...found, exact: true });
+    } catch {
+      setResults({ query: q, places: [], unavailable: true, exact: true });
+    } finally {
+      setExactPending(false);
+    }
+  }
 
   return (
     <Command shouldFilter={false} label={label} className="relative overflow-visible rounded-none! bg-transparent p-0">
@@ -118,8 +148,26 @@ export function PlaceCombobox({
           onMouseDown={(e) => e.preventDefault()}
           className="absolute top-full right-0 left-0 z-50 mt-1.5 max-h-80 rounded-xl border bg-popover p-1 shadow-lg"
         >
-          {!loading && (
-            <CommandEmpty className="px-3 py-3 text-left text-[13px] text-muted-foreground">{emptyText}</CommandEmpty>
+          {!loading && current?.unavailable ? (
+            current.exact ? (
+              <p className="px-3 py-3 text-[13px] text-muted-foreground">
+                El buscador de lugares no responde ahora mismo. Inténtalo en un momento.
+              </p>
+            ) : (
+              <>
+                <p className="px-3 pt-2.5 pb-1 text-[13px] text-muted-foreground">
+                  Las sugerencias no responden ahora mismo.
+                </p>
+                <CommandItem value="__exact" onSelect={searchExact} className="gap-2.5 rounded-lg px-2.5 py-2 text-[15px]">
+                  <Search aria-hidden="true" className="text-muted-foreground" />
+                  Buscar «{trimmed}»
+                </CommandItem>
+              </>
+            )
+          ) : (
+            !loading && (
+              <CommandEmpty className="px-3 py-3 text-left text-[13px] text-muted-foreground">{emptyText}</CommandEmpty>
+            )
           )}
           {places.map((place) => (
             <CommandItem
@@ -138,7 +186,7 @@ export function PlaceCombobox({
               </span>
             </CommandItem>
           ))}
-          <p className="px-2.5 pt-1 pb-1.5 text-[11px] text-subtle">Datos © OpenStreetMap · Photon</p>
+          <p className="px-2.5 pt-1 pb-1.5 text-[11px] text-subtle">Datos © OpenStreetMap · {current?.exact ? "Nominatim" : "Photon"}</p>
         </CommandList>
       )}
     </Command>
