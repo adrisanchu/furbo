@@ -1,19 +1,24 @@
 "use client";
 
-import { Crosshair, List, Map as MapIcon, MapPin, Search, X } from "lucide-react";
+import { ArrowDownUp, Crosshair, List, Map as MapIcon, MapPin, Search, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { PlaceCombobox } from "@/components/form/place-combobox";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Spinner } from "@/components/ui/spinner";
 import {
+  availableSorts,
+  defaultSort,
   discoverySearch,
   isFullLevelRange,
   RADIUS_KM,
   roundPoint,
+  SORT_LABEL,
   type DiscoveryFilters as Filters,
+  type DiscoverySort,
 } from "@/lib/domain/discovery";
 import { MAX_RATING, MIN_RATING } from "@/lib/domain/level";
 import { cn } from "@/lib/utils";
@@ -26,7 +31,7 @@ const chip =
  * `discoverySearch`); the player's location is rounded to ~1 km in the
  * browser before it leaves it, and never stored.
  */
-export function DiscoveryFilters({ filters }: { filters: Filters }) {
+export function DiscoveryFilters({ filters, count }: { filters: Filters; count: number }) {
   const router = useRouter();
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
@@ -37,8 +42,11 @@ export function DiscoveryFilters({ filters }: { filters: Filters }) {
   const [q, setQ] = useState(filters.q);
 
   function go(patch: Partial<Filters>) {
+    const next = { ...filters, ...patch };
+    // A new search centre (or none) brings back that search's natural order.
+    if ("near" in patch && !("sort" in patch)) next.sort = defaultSort(next.near);
     startTransition(() => {
-      router.replace(`${pathname}${discoverySearch({ ...filters, ...patch })}`, { scroll: false });
+      router.replace(`${pathname}${discoverySearch(next)}`, { scroll: false });
     });
   }
 
@@ -188,7 +196,7 @@ export function DiscoveryFilters({ filters }: { filters: Filters }) {
           {!filters.near
             ? "Busca cerca de ti o elige una zona para ordenar por distancia."
             : filters.zone
-              ? "Ordenados por distancia a la zona elegida."
+              ? "Las distancias se miden desde la zona elegida."
               : "Tu ubicación solo se usa para esta búsqueda y no se guarda."}
         </p>
         <div role="group" aria-label="Vista" className="flex flex-none items-center gap-1">
@@ -213,6 +221,36 @@ export function DiscoveryFilters({ filters }: { filters: Filters }) {
           </button>
         </div>
       </div>
+
+      {filters.view === "lista" && count > 0 && (
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[13px] font-semibold text-muted-foreground">
+            {count} {count === 1 ? "grupo" : "grupos"}
+          </span>
+          <div className="flex items-center gap-2">
+            <span id="orden-label" className="text-[13px] text-muted-foreground">
+              Ordenar
+            </span>
+            <Select value={filters.sort} onValueChange={(v) => go({ sort: v as DiscoverySort })}>
+              <SelectTrigger
+                aria-labelledby="orden-label"
+                size="sm"
+                className="h-9 rounded-full bg-card px-3 text-[13px] font-semibold dark:bg-card"
+              >
+                <ArrowDownUp aria-hidden="true" className="size-4 text-muted-foreground" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                {availableSorts(filters.near).map((sort) => (
+                  <SelectItem key={sort} value={sort}>
+                    {SORT_LABEL[sort]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

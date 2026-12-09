@@ -14,6 +14,28 @@ export const DEFAULT_RADIUS_KM: RadiusKm = 25;
 
 export type DiscoveryView = "lista" | "mapa";
 
+/** List order. `distancia` only exists with a search centre. */
+export const DISCOVERY_SORTS = ["distancia", "miembros", "nivel-desc", "nivel-asc", "nombre"] as const;
+export type DiscoverySort = (typeof DISCOVERY_SORTS)[number];
+
+export const SORT_LABEL: Record<DiscoverySort, string> = {
+  distancia: "Más cerca",
+  miembros: "Más miembros",
+  "nivel-desc": "Nivel: de más a menos",
+  "nivel-asc": "Nivel: de menos a más",
+  nombre: "Nombre (A–Z)",
+};
+
+/** Nearest first when searching around a point; most popular first otherwise. */
+export function defaultSort(near: LngLat | null): DiscoverySort {
+  return near ? "distancia" : "miembros";
+}
+
+/** Sorts that make sense for the current search (no distance without a centre). */
+export function availableSorts(near: LngLat | null): DiscoverySort[] {
+  return DISCOVERY_SORTS.filter((s) => s !== "distancia" || near);
+}
+
 export type DiscoveryFilters = {
   q: string;
   /** Search centre, rounded to ~1 km; null = no distance search. */
@@ -23,6 +45,7 @@ export type DiscoveryFilters = {
   km: RadiusKm;
   /** Level range; the full 1–10 range means no level filter. */
   level: [number, number];
+  sort: DiscoverySort;
   view: DiscoveryView;
 };
 
@@ -59,12 +82,15 @@ export function parseDiscoveryParams(params: Params): DiscoveryFilters {
   const kmRaw = Number(one(params.km));
   const km = (RADIUS_KM as readonly number[]).includes(kmRaw) ? (kmRaw as RadiusKm) : DEFAULT_RADIUS_KM;
   const zone = near ? (one(params.zona) ?? "").trim().slice(0, 80) || null : null;
+  const sortRaw = one(params.orden);
+  const sort = availableSorts(near).find((s) => s === sortRaw) ?? defaultSort(near);
   return {
     q,
     near,
     zone,
     km,
     level: parseLevel(one(params.nivel)),
+    sort,
     view: one(params.vista) === "mapa" ? "mapa" : "lista",
   };
 }
@@ -85,6 +111,9 @@ export function discoverySearch(filters: DiscoveryFilters) {
     if (filters.km !== DEFAULT_RADIUS_KM) params.set("km", String(filters.km));
   }
   if (!isFullLevelRange(filters.level)) params.set("nivel", `${filters.level[0]}-${filters.level[1]}`);
+  if (filters.sort !== defaultSort(filters.near) && availableSorts(filters.near).includes(filters.sort)) {
+    params.set("orden", filters.sort);
+  }
   if (filters.view === "mapa") params.set("vista", "mapa");
   const s = params.toString();
   return s ? `?${s}` : "";

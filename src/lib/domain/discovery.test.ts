@@ -3,13 +3,21 @@ import { discoverySearch, formatDistance, parseDiscoveryParams, roundCoord } fro
 
 describe("parseDiscoveryParams", () => {
   it("falls back to defaults", () => {
-    expect(parseDiscoveryParams({})).toEqual({ q: "", near: null, zone: null, km: 25, level: [1, 10], view: "lista" });
+    expect(parseDiscoveryParams({})).toEqual({ q: "", near: null, zone: null, km: 25, level: [1, 10], sort: "miembros", view: "lista" });
   });
 
   it("reads a rounded centre, radius, level range and view", () => {
     expect(
       parseDiscoveryParams({ q: " elipa ", lat: "40.42345", lng: "-3.65678", zona: "Madrid", km: "10", nivel: "4-7", vista: "mapa" }),
-    ).toEqual({ q: "elipa", near: { lng: -3.66, lat: 40.42 }, zone: "Madrid", km: 10, level: [4, 7], view: "mapa" });
+    ).toEqual({
+      q: "elipa",
+      near: { lng: -3.66, lat: 40.42 },
+      zone: "Madrid",
+      km: 10,
+      level: [4, 7],
+      sort: "distancia",
+      view: "mapa",
+    });
   });
 
   it("ignores invalid values", () => {
@@ -23,6 +31,30 @@ describe("parseDiscoveryParams", () => {
   it("clamps and orders the level range", () => {
     expect(parseDiscoveryParams({ nivel: "8-3" }).level).toEqual([3, 8]);
     expect(parseDiscoveryParams({ nivel: "0-12" }).level).toEqual([1, 10]);
+  });
+});
+
+describe("sort", () => {
+  it("defaults to distance with a centre and to members without one", () => {
+    expect(parseDiscoveryParams({ lat: "40.4", lng: "-3.7" }).sort).toBe("distancia");
+    expect(parseDiscoveryParams({}).sort).toBe("miembros");
+  });
+
+  it("reads a valid order and drops distance without a centre", () => {
+    expect(parseDiscoveryParams({ orden: "nivel-asc" }).sort).toBe("nivel-asc");
+    expect(parseDiscoveryParams({ lat: "40.4", lng: "-3.7", orden: "nombre" }).sort).toBe("nombre");
+    expect(parseDiscoveryParams({ orden: "distancia" }).sort).toBe("miembros");
+    expect(parseDiscoveryParams({ orden: "random" }).sort).toBe("miembros");
+  });
+
+  it("keeps only non-default orders in the URL", () => {
+    const base = parseDiscoveryParams({});
+    expect(discoverySearch({ ...base, sort: "nombre" })).toBe("?orden=nombre");
+    expect(discoverySearch({ ...base, sort: "miembros" })).toBe("");
+    // Removing the centre drops a distance order instead of keeping a dead param.
+    expect(discoverySearch({ ...base, sort: "distancia" })).toBe("");
+    const near = parseDiscoveryParams({ lat: "40.4", lng: "-3.7" });
+    expect(discoverySearch({ ...near, sort: "miembros" })).toBe("?lat=40.4&lng=-3.7&orden=miembros");
   });
 });
 
@@ -44,7 +76,7 @@ describe("discoverySearch", () => {
   });
 
   it("drops the radius without a centre", () => {
-    expect(discoverySearch({ q: "", near: null, zone: null, km: 5, level: [1, 10], view: "lista" })).toBe("");
+    expect(discoverySearch({ q: "", near: null, zone: null, km: 5, level: [1, 10], sort: "miembros", view: "lista" })).toBe("");
   });
 });
 
