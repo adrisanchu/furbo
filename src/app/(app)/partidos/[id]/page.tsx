@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/app/action-button";
+import { AddToCalendar } from "@/components/app/add-to-calendar";
 import { PlayerAvatar } from "@/components/app/avatars";
 import { LocationMap } from "@/components/app/location-map";
 import { MatchResult } from "@/components/app/match-result";
@@ -10,6 +11,8 @@ import { PageHeader, SectionTitle } from "@/components/app/page-header";
 import { ShareMatchButton } from "@/components/app/share-match-button";
 import { SpotsBar, spotsLabel } from "@/components/app/spots-bar";
 import { Button } from "@/components/ui/button";
+import { absoluteUrl } from "@/lib/app-url";
+import { googleCalendarUrl, matchCalendarEvent } from "@/lib/domain/calendar";
 import { formatLevel, roundRating } from "@/lib/domain/level";
 import { fullName, shortName } from "@/lib/domain/nickname";
 import { areRatingsOpen, ratingsDeadline } from "@/lib/domain/rating-bonus";
@@ -174,6 +177,14 @@ export default async function MatchPage({ params }: PageProps<"/partidos/[id]">)
         </h1>
         {isOpen && (
           <span className="text-[13px] text-muted-foreground">Inscripción hasta el {formatDateTime(match.signupDeadline)}</span>
+        )}
+        {(isOpen || isClosed) && match.startsAt > now && (
+          <AddToCalendar
+            googleUrl={googleCalendarUrl(
+              matchCalendarEvent({ ...match, formatLabel: FORMAT_LABEL[match.format] }, absoluteUrl(`/partidos/${id}`)),
+            )}
+            icsUrl={`/partidos/${id}/calendario`}
+          />
         )}
       </section>
 
