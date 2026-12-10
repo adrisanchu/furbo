@@ -12,7 +12,9 @@ import { canChangeNickname, nextNicknameChangeAt } from "@/lib/domain/nickname";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/session";
 import { POSITION_LABEL, type Position } from "@/lib/validation/profile";
-import { hasPassword, levelHistory, myGroups, playerSkills, playerTotals } from "@/server/queries";
+import { pushDeviceCount } from "@/server/push";
+import { hasPassword, levelHistory, myGroups, notificationPrefsOf, playerSkills, playerTotals } from "@/server/queries";
+import { NotificationSettings } from "./notification-settings";
 import { PasswordForm } from "./password-form";
 import { ProfileForm } from "./profile-form";
 import { SignOutButton } from "./sign-out-button";
@@ -25,12 +27,14 @@ const monthFmt = new Intl.DateTimeFormat("es-ES", { month: "short", year: "numer
 
 export default async function ProfilePage() {
   const user = await requireUser();
-  const [groups, history, [totals], withPassword, skills] = await Promise.all([
+  const [groups, history, [totals], withPassword, skills, notificationPrefs, devices] = await Promise.all([
     myGroups(user.id),
     levelHistory(user.id),
     playerTotals({ userId: user.id }),
     hasPassword(user.id),
     playerSkills([user.id]),
+    notificationPrefsOf(user.id),
+    pushDeviceCount(user.id),
   ]);
   // One entry per match: the result row plus, once ratings closed, the bonus row.
   const timeline = history.reduce<
@@ -198,6 +202,12 @@ export default async function ProfilePage() {
         {/* Remount when a first password is created so the form switches to "change" mode. */}
         <PasswordForm key={String(withPassword)} hasPassword={withPassword} />
       </section>
+
+      <NotificationSettings
+        vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || null}
+        prefs={notificationPrefs}
+        deviceCount={devices}
+      />
 
       <ThemePicker saved={user.theme ?? "system"} />
 

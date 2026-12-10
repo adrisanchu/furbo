@@ -19,8 +19,10 @@ self.addEventListener("push", (event) => {
       body: data.body || "",
       icon: "/icons/icon-192.png",
       badge: "/icons/badge-96.png",
-      // Same tag = the newer notification replaces the older one (e.g. two reminders for one match).
+      // Same tag = the newer notification replaces the older one (e.g. two notices for one match)…
       tag: data.tag,
+      // …and still alerts: without this, a replacement is silent!
+      renotify: Boolean(data.tag),
       lang: "es",
       data: { url: data.url || "/inicio" },
     }),

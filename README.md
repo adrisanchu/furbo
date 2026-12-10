@@ -101,6 +101,8 @@ pnpm dev
 
 - **Se instala como una app** desde el navegador: manifiesto (`src/app/manifest.ts`, abre en `/inicio`, pantalla completa, fondo oscuro), iconos con el logo y un service worker (`public/sw.js`) que solo muestra notificaciones push y abre la página al tocarlas. **No guarda páginas sin conexión** a propósito: todo es por usuario y debe verse al día.
 - **Aviso «Instala Futgrup»** en Inicio: en Chrome/Android, botón «Instalar»; en iPhone/iPad, los pasos de Safari (Compartir → Añadir a pantalla de inicio), porque allí las notificaciones solo funcionan con la app instalada. No sale si ya está instalada, y «Ahora no» lo oculta 30 días en ese dispositivo.
+- **Notificaciones push** (solo jugadores; sin emails nuevos para ellos): en el perfil, «Notificaciones» las activa en cada dispositivo (pide permiso al navegador), envía una prueba y tiene un interruptor por aviso: recordatorio del partido, cierre de inscripción, plaza desde la lista de espera, nuevo partido en tu grupo y pago pendiente. Los interruptores valen para todos tus dispositivos; si falta uno, está activado. Al cerrar sesión, ese dispositivo deja de recibir avisos (por si el móvil es compartido).
+- **Claves VAPID:** `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (ver `.env.example`). Sin ellas, los avisos solo se escriben en la consola del servidor, como los emails sin Resend. En producción hay que ponerlas en Vercel (Production y Preview) con un par distinto al de desarrollo.
 - **Iconos:** se generan desde el logo con `pnpm exec tsx scripts/generate-icons.tsx` (`public/icons/`, `src/app/apple-icon.png`, `icon.svg` y `favicon.ico`).
 
 ## Las notas cuentan para el nivel (fase 2c)
