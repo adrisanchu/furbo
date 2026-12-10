@@ -2,6 +2,7 @@ import { Check, ChevronRight, ClipboardList, CreditCard, MapPin, Star, UsersRoun
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GroupAvatar } from "@/components/app/avatars";
+import { InstallPrompt } from "@/components/app/install-prompt";
 import { MatchCard, type MatchCardData } from "@/components/app/match-card";
 import { EmptyState, SectionTitle } from "@/components/app/page-header";
 import { SpotsBar } from "@/components/app/spots-bar";
@@ -43,6 +44,8 @@ export default async function HomePage() {
         <span className="text-[13px] text-muted-foreground first-letter:uppercase">{formatLongDate(now)}</span>
         <h1 className="text-[26px] font-bold tracking-[-0.02em]">{firstName ? `Hola, ${firstName}` : "Hola"}</h1>
       </header>
+
+      <InstallPrompt />
 
       {reports.length > 0 && (
         <Link
