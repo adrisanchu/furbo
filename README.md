@@ -97,6 +97,12 @@ pnpm dev
 - **Página pública del grupo** (`/g/[id]`, sin iniciar sesión): nombre, descripción, base con mapa, nivel medio, número de miembros y próximos partidos (hora, plazas y precio), **sin nombres de nadie**. Sin cuenta, «Únete a Futgrup para jugar» lleva al registro y vuelve al grupo (`?next=`); con cuenta, «Unirme al grupo». Los grupos privados dan 404, y a los miembros se les lleva a `/grupos/[id]` (que a su vez manda a los no miembros a la página pública).
 - **Compartir grupo:** en los grupos públicos, el botón de compartir de la cabecera envía el enlace `/g/[id]`; WhatsApp y compañía muestran una vista previa con nombre, base, nivel y miembros (`opengraph-image.tsx`). `metadataBase` usa la URL pública de la app para que esas imágenes apunten al dominio correcto.
 
+## App instalable (fase 4)
+
+- **Se instala como una app** desde el navegador: manifiesto (`src/app/manifest.ts`, abre en `/inicio`, pantalla completa, fondo oscuro), iconos con el logo y un service worker (`public/sw.js`) que solo muestra notificaciones push y abre la página al tocarlas. **No guarda páginas sin conexión** a propósito: todo es por usuario y debe verse al día.
+- **Aviso «Instala Futgrup»** en Inicio: en Chrome/Android, botón «Instalar»; en iPhone/iPad, los pasos de Safari (Compartir → Añadir a pantalla de inicio), porque allí las notificaciones solo funcionan con la app instalada. No sale si ya está instalada, y «Ahora no» lo oculta 30 días en ese dispositivo.
+- **Iconos:** se generan desde el logo con `pnpm exec tsx scripts/generate-icons.tsx` (`public/icons/`, `src/app/apple-icon.png`, `icon.svg` y `favicon.ico`).
+
 ## Las notas cuentan para el nivel (fase 2c)
 
 Explicación completa con ejemplos (Elo + bonus, y cuándo se puede perder nivel aunque ganes): [docs/nivel.md](docs/nivel.md).

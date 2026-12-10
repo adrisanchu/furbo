@@ -59,6 +59,7 @@ Layered, with dependencies pointing inward:
 - **DB client:** `src/db/client.ts` picks `@neondatabase/serverless` for `*.neon.tech` URLs (WebSockets, needed for interactive transactions) and `pg` otherwise; both are typed as `NodePgDatabase`. Schema lives in `src/db/schema/` (`auth.ts` = Better Auth tables, `app.ts` = domain tables); PostGIS points use the custom type in `src/db/geography.ts`.
 - **App URL:** `src/lib/app-url.ts` derives the public origin from Vercel system env vars; `BETTER_AUTH_URL` overrides it (production sets it to `https://futgrup.com`). Use `absoluteUrl()` for links in emails.
 - **Theming:** `dark` / `light` / `gamer` themes via `next-themes` with `[data-theme=…]` tokens in `globals.css`; the user's choice is persisted in `users.theme` and synced by `components/app/theme-sync.tsx`. Custom utilities: `halo`, `halo-border`, `halo-pulse`, `font-display`.
+- **PWA (phase 4):** `src/app/manifest.ts` + icons from `scripts/generate-icons.tsx`; `public/sw.js` (push + notificationclick only, no offline caching; served no-cache via `next.config.ts` headers) is registered by `components/app/service-worker.tsx` in the root layout, which also imports `install-event.ts` so Chrome's early `beforeinstallprompt` is caught before the lazily loaded install card (`install-prompt.tsx`, on `/inicio`) mounts.
 - `next.config.ts` uses `output: "standalone"` so the app can also run on a VPS. Cache Components are deliberately off (nearly every page is per-user).
 
 ## Conventions
