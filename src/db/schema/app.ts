@@ -29,6 +29,14 @@ export const teamEnum = pgEnum("team", ["A", "B"]);
 export const ratingSourceEnum = pgEnum("rating_source", ["assessment", "match_result", "ratings"]);
 /** PES-style skill axes (issue #5): attack, technique, stamina, defence, power, speed. */
 export const skillEnum = pgEnum("skill", ["att", "tec", "sta", "def", "pow", "spd"]);
+/** Push notification events (phase 4); keep in sync with NOTIFICATION_KINDS in lib/domain/notifications.ts. */
+export const notificationKindEnum = pgEnum("notification_kind", [
+  "match_reminder",
+  "signup_closing",
+  "waitlist_promoted",
+  "new_match",
+  "payment_pending",
+]);
 
 export const groups = pgTable(
   "groups",
@@ -315,3 +323,41 @@ export const selfAssessments = pgTable("self_assessments", {
   finalRating: doublePrecision("final_rating").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Web Push subscriptions: one per browser/device where a player enabled notifications (phase 4). */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The push service URL for this browser; unique per device. */
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (t) => [index("push_subscriptions_user_idx").on(t.userId)],
+);
+
+/**
+ * Notifications already sent, so a scheduled run (or a retry) never sends the
+ * same one twice: one row per player, event and match.
+ */
+export const notificationsSent = pgTable(
+  "notifications_sent",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: notificationKindEnum("kind").notNull(),
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind, t.matchId] })],
+);
