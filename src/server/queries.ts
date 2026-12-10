@@ -16,6 +16,7 @@ import {
 } from "@/db/schema";
 import { isFullLevelRange, type DiscoveryFilters } from "@/lib/domain/discovery";
 import type { PlayerTotals } from "@/lib/domain/leaderboards";
+import type { NotificationPrefs } from "@/lib/domain/notifications";
 import { shortName } from "@/lib/domain/nickname";
 import { scorersByTeam, type Scorer, type Team } from "@/lib/domain/scoreboard";
 import {
@@ -132,6 +133,12 @@ export async function publicGroups(
     )
     .orderBy(...order)
     .limit(50);
+}
+
+/** The player's push switches (missing key = on, see lib/domain/notifications.ts). */
+export async function notificationPrefsOf(userId: string): Promise<NotificationPrefs> {
+  const [row] = await db.select({ prefs: users.notificationPrefs }).from(users).where(eq(users.id, userId));
+  return (row?.prefs ?? {}) as NotificationPrefs;
 }
 
 export async function groupById(groupId: string) {

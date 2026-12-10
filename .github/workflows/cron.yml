@@ -1,0 +1,52 @@
+name: Scheduled jobs
+
+# Vercel Hobby only allows one cron run a day, so GitHub calls our protected
+# cron endpoints every 15 minutes instead (PRD §8: any scheduler can):
+# closing matches at their deadline and sending due push notifications.
+# Scheduled runs only happen on the default branch and can start a few
+# minutes late; GitHub pauses them after 60 days without repo activity.
+#
+# Setup (repo Settings → Secrets and variables → Actions):
+#   secret   CRON_SECRET = same value as in Vercel
+#   variable APP_URL     = https://futgrup.com
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: scheduled-jobs
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - name: Check configuration
+        id: config
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$APP_URL" ]; then
+            echo "::notice::CRON_SECRET or APP_URL not set; nothing to do."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Close due matches
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/cerrar-partidos"
+
+      - name: Send due notifications
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/avisos"

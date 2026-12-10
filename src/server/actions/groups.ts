@@ -3,6 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { db } from "@/db";
 import { groupInvites, groupMembers, groups, matches, matchSignups, users } from "@/db/schema";
 import { absoluteUrl } from "@/lib/app-url";
@@ -20,6 +21,7 @@ import { ActionError, idSchema, runAction } from "../action";
 import { requireAdmin, requireMember, requireOwner } from "../authz";
 import { geocode } from "../geocode";
 import { leaveMatch } from "../match-service";
+import { alertNewGroup } from "../owner-alerts";
 import { ownedGroupCounts } from "../queries";
 
 function planOf(value: string | null | undefined): Plan {
@@ -49,6 +51,12 @@ export async function createGroup(input: GroupFormValues) {
       await tx.insert(groupMembers).values({ groupId: group!.id, userId: user.id, role: "admin" });
       return group!.id;
     });
+    after(() =>
+      alertNewGroup(
+        { id, name: values.name, visibility: values.visibility, baseLabel: values.baseLabel },
+        { name: user.name, nickname: user.nickname ?? null },
+      ),
+    );
     return { id, located: Boolean(baseLocation) };
   });
 }

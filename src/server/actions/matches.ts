@@ -2,6 +2,7 @@
 
 import { and, count, eq } from "drizzle-orm";
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { db } from "@/db";
 import type { LngLat } from "@/db/geography";
 import { groups, matches, matchSignups } from "@/db/schema";
@@ -11,6 +12,7 @@ import { ActionError, idSchema, runAction } from "../action";
 import { requireAdmin, requireMember } from "../authz";
 import { geocode } from "../geocode";
 import * as service from "../match-service";
+import { notifyNewMatch } from "../notification-service";
 import { saveMatchReport as saveReport } from "../report-service";
 
 async function groupIdOf(matchId: string) {
@@ -51,6 +53,7 @@ export async function createMatch(groupId: string, input: MatchFormValues) {
       .insert(matches)
       .values({ ...values, ...location, groupId, createdBy: user.id })
       .returning({ id: matches.id });
+    after(() => notifyNewMatch(match!.id, user.id));
     return { id: match!.id };
   });
 }

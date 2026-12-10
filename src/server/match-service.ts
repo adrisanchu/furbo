@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, count, eq, gt, isNotNull, lte, sql } from "drizzle-orm";
+import { after } from "next/server";
 import { db } from "@/db";
 import type { Database } from "@/db/client";
 import { groupMembers, groups, matches, matchSignups, users } from "@/db/schema";
@@ -9,6 +10,7 @@ import { formatEuros, costPerPlayerCents } from "@/lib/domain/money";
 import { isDueForClosing, planJoin, planWithdraw } from "@/lib/domain/matches";
 import { formatDateTime } from "@/lib/domain/time";
 import { ActionError } from "./errors";
+import { notifyWaitlistPromoted } from "./notification-service";
 
 export type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type MatchRow = typeof matches.$inferSelect;
@@ -205,6 +207,14 @@ export async function joinMatch(matchId: string, userId: string): Promise<JoinOu
 export type LeaveOutcome = { promotedUserId: string | null; keptDebt: boolean };
 
 export async function leaveMatch(matchId: string, userId: string): Promise<LeaveOutcome> {
+  const outcome = await withdrawLocked(matchId, userId);
+  // After the response (and the commit): a failed push never undoes the withdrawal.
+  const promoted = outcome.promotedUserId;
+  if (promoted) after(() => notifyWaitlistPromoted(matchId, promoted));
+  return outcome;
+}
+
+async function withdrawLocked(matchId: string, userId: string): Promise<LeaveOutcome> {
   return db.transaction(async (tx) => {
     const now = new Date();
     let match = await lockMatch(tx, matchId);
