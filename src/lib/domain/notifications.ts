@@ -1,5 +1,5 @@
 import { formatEuros } from "./money";
-import { formatDateTime, formatRelativeDay, formatTime } from "./time";
+import { formatDateTime, formatRelativeDay, formatTime, utcToZonedLocal, zonedLocalToUtc } from "./time";
 
 /**
  * Push notifications (PRD §10 fase 4): the events players can be notified
@@ -120,3 +120,49 @@ export const TEST_PUSH: PushPayload = {
   url: "/perfil",
   tag: "test",
 };
+
+// --- When the scheduled notifications are due (checked every ~15 min) -------
+
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+/** "Hoy juegas a las…": up to this long before kick-off. */
+export const REMINDER_BEFORE_MS = 3 * HOUR;
+/** "La inscripción cierra…": up to this long before the deadline… */
+export const SIGNUP_CLOSING_BEFORE_MS = 6 * HOUR;
+/** …but not right after "Nuevo partido" announced it. */
+export const SIGNUP_CLOSING_MIN_AGE_MS = HOUR;
+/** "Tienes un pago pendiente": the day after the match at this Madrid time… */
+export const PAYMENT_REMINDER_LOCAL_TIME = "10:00";
+/** …and only for this long, so old debts never all fire at once (e.g. right after a deploy). */
+export const PAYMENT_REMINDER_WINDOW_MS = 3 * DAY;
+
+export function reminderDue(startsAt: Date, now: Date) {
+  const left = startsAt.getTime() - now.getTime();
+  return left > 0 && left <= REMINDER_BEFORE_MS;
+}
+
+export function signupClosingDue(
+  m: { signupDeadline: Date; createdAt: Date; confirmed: number; maxPlayers: number },
+  now: Date,
+) {
+  const left = m.signupDeadline.getTime() - now.getTime();
+  return (
+    left > 0 &&
+    left <= SIGNUP_CLOSING_BEFORE_MS &&
+    now.getTime() - m.createdAt.getTime() >= SIGNUP_CLOSING_MIN_AGE_MS &&
+    m.confirmed < m.maxPlayers
+  );
+}
+
+/** The day after the match (Madrid calendar) at 10:00 Madrid time. */
+export function paymentReminderAt(startsAt: Date) {
+  const day = utcToZonedLocal(startsAt).slice(0, 10);
+  const next = new Date(Date.parse(`${day}T00:00:00Z`) + DAY).toISOString().slice(0, 10);
+  return zonedLocalToUtc(`${next}T${PAYMENT_REMINDER_LOCAL_TIME}`)!;
+}
+
+export function paymentReminderDue(startsAt: Date, now: Date) {
+  const at = paymentReminderAt(startsAt).getTime();
+  return now.getTime() >= at && now.getTime() < at + PAYMENT_REMINDER_WINDOW_MS;
+}

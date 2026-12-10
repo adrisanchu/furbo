@@ -33,7 +33,7 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
-/** Minimal branded layout: dark card, one green CTA. */
+/** Minimal branded layout: dark card, optionally one green CTA. */
 export function actionEmail({
   title,
   intro,
@@ -43,11 +43,15 @@ export function actionEmail({
 }: {
   title: string;
   intro: string;
-  cta: string;
-  url: string;
+  /** Optional button (both or neither). */
+  cta?: string;
+  url?: string;
   footer: string;
 }): Pick<Email, "html" | "text"> {
-  const safeUrl = escapeHtml(url);
+  const button =
+    cta && url
+      ? `<tr><td style="padding-top:28px"><a href="${escapeHtml(url)}" style="display:inline-block;background:#2be36b;color:#04140a;font-weight:700;font-size:15px;text-decoration:none;padding:14px 24px;border-radius:14px">${escapeHtml(cta)}</a></td></tr>`
+      : "";
   const html = `<!doctype html>
 <html lang="es"><body style="margin:0;background:#0b0d10;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#f1f0ea">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px"><tr><td align="center">
@@ -55,10 +59,10 @@ export function actionEmail({
 <tr><td style="font-size:22px;font-weight:800;letter-spacing:0.06em;color:#2be36b">FUTGRUP</td></tr>
 <tr><td style="padding-top:24px;font-size:22px;font-weight:700">${escapeHtml(title)}</td></tr>
 <tr><td style="padding-top:12px;font-size:15px;line-height:1.55;color:#c9ced6">${escapeHtml(intro)}</td></tr>
-<tr><td style="padding-top:28px"><a href="${safeUrl}" style="display:inline-block;background:#2be36b;color:#04140a;font-weight:700;font-size:15px;text-decoration:none;padding:14px 24px;border-radius:14px">${escapeHtml(cta)}</a></td></tr>
+${button}
 <tr><td style="padding-top:28px;font-size:13px;line-height:1.5;color:#9aa3ae">${escapeHtml(footer)}</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = `${title}\n\n${intro}\n\n${cta}: ${url}\n\n${footer}`;
+  const text = [title, intro, cta && url ? `${cta}: ${url}` : null, footer].filter(Boolean).join("\n\n");
   return { html, text };
 }
 

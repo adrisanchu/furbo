@@ -4,12 +4,14 @@ import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins/magic-link";
+import { after } from "next/server";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { appOrigins, appUrl } from "@/lib/app-url";
 import { actionEmail, sendEmail, sendPasswordChangedEmail } from "@/lib/email";
 import { nicknameError, normalizeNickname } from "@/lib/domain/nickname";
 import { isNicknameTaken } from "@/server/nicknames";
+import { alertNewUser } from "@/server/owner-alerts";
 
 export const auth = betterAuth({
   appName: "Futgrup",
@@ -76,6 +78,22 @@ export const auth = betterAuth({
           }
           const name = [firstName, lastName].filter(Boolean).join(" ") || user.name;
           return { data: { ...user, firstName, lastName, nickname, name } };
+        },
+        // Email to the app owner (ADMIN_NOTIFY_EMAIL), after the response so sign-up never waits on it.
+        after: async (user, context) => {
+          const path = context?.path ?? "";
+          const alert = () =>
+            alertNewUser({
+              email: user.email,
+              name: user.name,
+              nickname: typeof user.nickname === "string" ? user.nickname : null,
+              method: path.startsWith("/sign-up") ? "password" : path.includes("magic-link") ? "magic-link" : "other",
+            });
+          try {
+            after(alert);
+          } catch {
+            await alert(); // outside a request (scripts): just send it
+          }
         },
       },
       update: {
