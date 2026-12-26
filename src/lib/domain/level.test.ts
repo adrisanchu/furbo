@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { applyAdjustment, isValidAnswers, suggestRating } from "./level";
+import {
+  applyAdjustment,
+  formatLevel,
+  formatLevelDelta,
+  fromDisplayLevel,
+  isValidAnswers,
+  suggestRating,
+  toDisplayLevel,
+} from "./level";
 
 describe("self-assessment", () => {
   it("maps answers linearly onto 1.5–9.0", () => {
@@ -23,5 +31,27 @@ describe("self-assessment", () => {
     expect(applyAdjustment(9, 1)).toBe(10);
     expect(applyAdjustment(1.5, -1)).toBe(1);
     expect(applyAdjustment(6.1, 0.2)).toBe(6.3); // no float noise
+  });
+});
+
+describe("display scale (10–100)", () => {
+  it("shows the level ×10, rounded", () => {
+    expect(toDisplayLevel(6.5)).toBe(65);
+    expect(toDisplayLevel(6.54)).toBe(65);
+    expect(toDisplayLevel(6.55)).toBe(66);
+    expect(formatLevel(1)).toBe("10");
+    expect(formatLevel(10)).toBe("100");
+    expect(formatLevel(null)).toBe("–");
+  });
+
+  it("converts display values back", () => {
+    expect(fromDisplayLevel(65)).toBe(6.5);
+    expect(fromDisplayLevel(72)).toBe(7.2);
+  });
+
+  it("formats deltas with sign and one decimal", () => {
+    expect(formatLevelDelta(0.12)).toBe("+1,2");
+    expect(formatLevelDelta(-0.05)).toBe("−0,5");
+    expect(formatLevelDelta(0.001)).toBe("0");
   });
 });

@@ -1,4 +1,4 @@
-/** Player level (PRD §5.5): visible scale 1.0–10.0 with one decimal. */
+/** Player level (PRD §5.5): stored on 1.0–10.0, shown on 10–100 (`formatLevel`). */
 
 export const MIN_RATING = 1;
 export const MAX_RATING = 10;
@@ -79,6 +79,31 @@ export function applyAdjustment(suggested: number, adjustment: number): number {
   return roundRating(clampRating(suggested + adj));
 }
 
+/**
+ * Levels are stored on 1.0–10.0 (Elo maths, DB) but shown on 10–100, like
+ * the overall rating in football games: 6.54 → 65. The skills radar uses the
+ * same scale, so its average reads exactly like the level.
+ */
+export const DISPLAY_FACTOR = 10;
+export const MIN_DISPLAY_LEVEL = MIN_RATING * DISPLAY_FACTOR;
+export const MAX_DISPLAY_LEVEL = MAX_RATING * DISPLAY_FACTOR;
+
+export function toDisplayLevel(rating: number): number {
+  return Math.round(rating * DISPLAY_FACTOR);
+}
+
+/** 10–100 display value back to the stored 1.0–10.0 scale. */
+export function fromDisplayLevel(display: number): number {
+  return roundRating(display / DISPLAY_FACTOR);
+}
+
 export function formatLevel(rating: number | null | undefined): string {
-  return rating == null ? "–" : rating.toFixed(1);
+  return rating == null ? "–" : String(toDisplayLevel(rating));
+}
+
+/** A level change on the display scale: 0.12 → "+1,2", −0.05 → "−0,5". */
+export function formatLevelDelta(delta: number): string {
+  const shown = Math.round(delta * DISPLAY_FACTOR * 10) / 10;
+  if (shown === 0) return "0";
+  return `${shown > 0 ? "+" : "−"}${Math.abs(shown).toFixed(1).replace(".", ",")}`;
 }
