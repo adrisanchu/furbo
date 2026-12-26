@@ -1,5 +1,5 @@
 import { Hand, Star } from "lucide-react";
-import { formatLevel, roundRating } from "@/lib/domain/level";
+import { formatLevel, formatLevelDelta, roundRating } from "@/lib/domain/level";
 import { statSummary } from "@/lib/domain/match-report";
 import { fullName, shortName } from "@/lib/domain/nickname";
 import { formatRating } from "@/lib/domain/ratings";
@@ -32,14 +32,13 @@ type LineupRow = {
 };
 
 function formatDelta(delta: number) {
-  const sign = delta > 0 ? "+" : delta < 0 ? "−" : "±";
-  return `${sign}${Math.abs(delta).toFixed(2)}`;
+  return delta === 0 ? "±0" : formatLevelDelta(delta);
 }
 
 /**
  * The "Resultado" block (design sketch): the scoreboard with who scored
  * (issue #4), then both teams with their average level, each player's stats
- * and level change (+0.12 / −0.08). Without a score it shows the planned line-up.
+ * and level change (+1,2 / −0,8). Without a score it shows the planned line-up.
  */
 export function MatchResult({
   lineup,

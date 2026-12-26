@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
+import { toDisplayLevel } from "@/lib/domain/level";
 import { checkGroupQuota, PLAN_LIMITS, quotaMessage, type Plan } from "@/lib/domain/plans";
 import { requireUser } from "@/lib/session";
 import { EMPTY_GROUP } from "@/lib/validation/group";
@@ -56,7 +57,7 @@ export default async function NewGroupPage() {
       )}
       <GroupForm
         canPrivate={limit.privateGroups}
-        defaults={{ ...EMPTY_GROUP, referenceRating: (user.rating ?? 5).toFixed(1) }}
+        defaults={{ ...EMPTY_GROUP, referenceRating: String(toDisplayLevel(user.rating ?? 5)) }}
       />
     </>
   );

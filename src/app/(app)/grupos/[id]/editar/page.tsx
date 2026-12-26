@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/app/action-button";
 import { PageHeader } from "@/components/app/page-header";
+import { toDisplayLevel } from "@/lib/domain/level";
 import { requireUser } from "@/lib/session";
 import { idSchema } from "@/server/action";
 import { deleteGroup } from "@/server/actions/groups";
@@ -31,7 +32,7 @@ export default async function EditGroupPage({ params }: PageProps<"/grupos/[id]/
           visibility: group.visibility,
           baseLabel: group.baseLabel,
           basePoint: group.baseLocation,
-          referenceRating: group.referenceRating.toFixed(1),
+          referenceRating: String(toDisplayLevel(group.referenceRating)),
           defaultFormat: group.defaultFormat,
           defaultCourtPrice:
             group.defaultCourtPriceCents != null ? (group.defaultCourtPriceCents / 100).toString().replace(".", ",") : "",

@@ -6,7 +6,15 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { applyAdjustment, MAX_ADJUSTMENT, PROVISIONAL_MATCHES, SELF_ASSESSMENT, suggestRating } from "@/lib/domain/level";
+import {
+  applyAdjustment,
+  DISPLAY_FACTOR,
+  formatLevel,
+  MAX_ADJUSTMENT,
+  PROVISIONAL_MATCHES,
+  SELF_ASSESSMENT,
+  suggestRating,
+} from "@/lib/domain/level";
 import { cn } from "@/lib/utils";
 import { POSITION_LABEL, POSITIONS, type Position } from "@/lib/validation/profile";
 import { completeOnboarding } from "@/server/actions/profile";
@@ -52,7 +60,7 @@ export function OnboardingFlow({
         toast.error(result.error);
         return;
       }
-      toast.success(`Nivel guardado: ${result.data.rating.toFixed(1)}`);
+      toast.success(`Nivel guardado: ${formatLevel(result.data.rating)}`);
       router.replace(next);
       router.refresh();
     });
@@ -122,12 +130,12 @@ export function OnboardingFlow({
           </div>
           <div className="flex flex-col items-center gap-3 rounded-3xl border bg-card p-6 halo">
             <span aria-live="polite" className="font-display text-[88px] leading-[0.9] font-bold">
-              {level.toFixed(1)}
+              {formatLevel(level)}
             </span>
             <span className="text-sm text-muted-foreground">
               {adjustment === 0
                 ? "sin ajustar"
-                : `${adjustment > 0 ? "+" : "−"}${Math.abs(adjustment).toFixed(1)} sobre ${suggested.toFixed(1)}`}
+                : `${adjustment > 0 ? "+" : "−"}${Math.round(Math.abs(adjustment) * DISPLAY_FACTOR)} sobre ${formatLevel(suggested)}`}
             </span>
             <span className="rounded-full bg-warning/15 px-2.5 py-1 text-[11px] font-bold tracking-[0.06em] text-warning">
               PROVISIONAL HASTA {PROVISIONAL_MATCHES} PARTIDOS
@@ -135,10 +143,10 @@ export function OnboardingFlow({
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor="ajuste" className="flex justify-between text-[13px] font-semibold text-muted-foreground">
-              Ajuste fino <span>±{MAX_ADJUSTMENT.toFixed(1)}</span>
+              Ajuste fino <span>±{MAX_ADJUSTMENT * DISPLAY_FACTOR}</span>
             </label>
             <div className="flex items-center gap-3">
-              <Button type="button" variant="outline" size="icon-lg" aria-label="Bajar 0,1" onClick={() => adjust(-0.1)}>
+              <Button type="button" variant="outline" size="icon-lg" aria-label="Bajar 1" onClick={() => adjust(-0.1)}>
                 <Minus />
               </Button>
               <input
@@ -151,7 +159,7 @@ export function OnboardingFlow({
                 onChange={(e) => setAdjustment(Math.round(Number(e.target.value) * 10) / 10)}
                 className="h-11 flex-1 accent-primary"
               />
-              <Button type="button" variant="outline" size="icon-lg" aria-label="Subir 0,1" onClick={() => adjust(0.1)}>
+              <Button type="button" variant="outline" size="icon-lg" aria-label="Subir 1" onClick={() => adjust(0.1)}>
                 <Plus />
               </Button>
             </div>
