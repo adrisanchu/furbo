@@ -1,6 +1,6 @@
 # Cómo se calcula el nivel
 
-El nivel de cada jugador (escala 1.0–10.0) empieza con la autoevaluación y luego cambia con cada partido por dos vías independientes:
+El nivel de cada jugador se guarda en escala 1.0–10.0 (las fórmulas y ejemplos de este documento usan esa escala) y **en la app se muestra ×10, de 10 a 100**: 6.5 → **65**, un cambio de +0.07 → **+0,7**. Empieza con la autoevaluación y luego cambia con cada partido por dos vías independientes:
 
 1. **El resultado** (Elo por equipos): se aplica al guardar el acta del partido.
 2. **Las notas** (bonus de valoraciones): se aplica 48 h después, cuando se cierran las notas.
@@ -92,3 +92,14 @@ Es coherente con la idea: ganar un partido que se esperaba ganar, siendo de los 
 - **Corregir un acta** deshace el resultado y el bonus de **ese** partido (no recalcula partidos posteriores), aplica el nuevo resultado y **reabre las notas** otras 48 h.
 - El cierre de notas y el bonus se aplican al abrir la app y en el cron diario (`closeDueRatings`), así que no dependen de la hora del cron.
 - El bonus no cambia el número de partidos jugados (eso solo lo hace el resultado), así que no afecta a cuándo deja de ser provisional el nivel.
+
+## 5. El perfil de juego reparte el nivel
+
+El radar de habilidades (Ataque, Técnica, Resistencia, Defensa, Potencia, Velocidad) no es otra nota: es **el nivel desglosado**. Cada habilidad es `nivel + desvío`, y los seis desvíos suman cero, así que **la media del radar es siempre el nivel** (también cerca de 10 o de 1: lo que una habilidad no puede subir se reparte entre las demás).
+
+- **Forma inicial:** sale de la autoevaluación (físico → Resistencia/Velocidad/Potencia, técnica → Técnica/Ataque, táctica → Defensa, más un ajuste por posición) mezclada con los votos 1–5 de la primera versión del radar, centrada y escalada (×2.25). Se calcula al leer, sin migrar datos.
+- **Votos relativos:** al valorar, cada compañero puede marcar de **−2 a +2** por habilidad («+2 velocidad, −1 defensa»), viendo el valor actual. Se guardan en `player_skill_nudges`.
+- **Al cerrarse las notas** (a la vez que el bonus): en cada habilidad que hayan votado al menos **2 compañeros**, el desvío se mueve `0.15 × media de los votos` (≈1,5 puntos en pantalla por paso). Después se centra para que la suma siga siendo cero: si una sube, las demás bajan un poco. **El nivel no cambia.** Ningún desvío pasa de ±2.5 (25 puntos).
+- Los cambios aplicados se guardan por partido en `player_skill_shifts`; corregir el acta los borra, como el Elo y el bonus.
+
+Código: `src/lib/domain/skills.ts` (puro, con tests) y `src/server/skill-service.ts`.

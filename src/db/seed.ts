@@ -27,6 +27,7 @@ import {
   matchPlayers,
   matchSignups,
   playerRatings,
+  playerSkillNudges,
   playerSkillVotes,
   ratingHistory,
   selfAssessments,
@@ -297,8 +298,8 @@ async function main() {
     ),
   );
 
-  // Skill votes (issue #5) for four players, so their radars show real votes;
-  // the rest only have the self-assessment estimate.
+  // Legacy absolute skill votes (first radar, issue #5) for four players: they
+  // shape their starting radar; the rest start from the self-assessment.
   const skillBase: Record<string, Record<Skill, number>> = {
     [alex.id]: { att: 4, tec: 5, sta: 3, def: 3, pow: 3, spd: 4 },
     [dani!.id]: { att: 1, tec: 3, sta: 3, def: 5, pow: 4, spd: 3 },
@@ -316,6 +317,29 @@ async function main() {
             ratedId,
             skill,
             score: Math.min(5, Math.max(1, base[skill] + (((i + k) % 3) - 1))),
+          })),
+        ),
+    ),
+  );
+
+  // Relative skill nudges (−2…+2): the window is over, so the first signed-in
+  // request closes the ratings and turns them into radar shifts (Hugo faster
+  // and more attacking, less defensive; Paula more defensive and tireless).
+  const nudgeBase: Record<string, Partial<Record<Skill, number>>> = {
+    [hugo!.id]: { spd: 2, att: 1, def: -2 },
+    [paula!.id]: { def: 2, sta: 1, att: -1 },
+  };
+  await db.insert(playerSkillNudges).values(
+    ids.flatMap((raterId, i) =>
+      Object.entries(nudgeBase)
+        .filter(([ratedId]) => ratedId !== raterId && i % 4 !== 3)
+        .flatMap(([ratedId, steps]) =>
+          (Object.entries(steps) as [Skill, number][]).map(([skill, step]) => ({
+            matchId: lastWeek.id,
+            raterId,
+            ratedId,
+            skill,
+            step: i % 3 === 2 ? Math.sign(step) : step,
           })),
         ),
     ),

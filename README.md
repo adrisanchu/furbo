@@ -73,10 +73,9 @@ pnpm dev
 
 - **Marcador con goleadores** (issue #4): los partidos con acta muestran quién marcó en cada equipo, con `×N` si marcó varios y los goles en propia en el equipo contrario («p.p. Javi V.»). Sale de los contadores de `match_players` (sin minutos) en la ficha del partido, en «Últimos partidos» del grupo y en «Jugados» de `/partidos` (`src/lib/domain/scoreboard.ts`).
 - **Imagen para compartir:** «Compartir resultado» genera un PNG (`/partidos/[id]/imagen`, solo miembros del grupo) y lo comparte como archivo (WhatsApp…) o lo descarga en escritorio. No hay ninguna URL pública con los datos del partido.
-- **Perfil de juego** (issue #5): al valorar, se pueden votar seis habilidades estilo PES (Ataque, Técnica, Resistencia, Defensa, Potencia, Velocidad) de **1 a 5**, opcionales y con las mismas reglas que las notas (48 h, miembros del grupo, nunca a uno mismo). Se guardan en `player_skill_votes`.
-  - El radar (perfil y estadísticas del grupo) muestra la media de los votos de los **últimos 10 partidos** con votos de cada jugador, en todos sus grupos, en escala 20–100 (voto × 20).
-  - **Estimación inicial:** hasta que haya votos, se estima con la autoevaluación (físico → Resistencia/Velocidad/Potencia, técnica → Técnica/Ataque, táctica → Defensa, más un pequeño ajuste por posición), entre 1.5 y 4.5. Pesa como **2 votos** por habilidad y se va diluyendo con los votos reales. Sin autoevaluación, cada habilidad necesita 3 votos.
-  - **No cambian el nivel.** Corregir un acta mantiene los votos, salvo los de quien sale de la alineación (`src/lib/domain/skills.ts`).
+- **Perfil de juego:** un radar de seis habilidades estilo PES (Ataque, Técnica, Resistencia, Defensa, Potencia, Velocidad) que **desglosa el nivel**: su media es siempre el nivel del jugador, en la misma escala 10–100 que el resto de la app.
+  - Al valorar, cada compañero puede decir qué habilidades subiría o bajaría (de **−2 a +2**, opcional, mismas reglas que las notas: 48 h, miembros del grupo, nunca a uno mismo). Al cerrarse las notas, los puntos se **reparten** entre habilidades (si una sube, otra baja) y el nivel no cambia.
+  - Hasta que haya votos, la forma sale de la autoevaluación (y de los votos 1–5 de la primera versión del radar), con la etiqueta «Estimación inicial». Detalle en [docs/nivel.md](docs/nivel.md#5-el-perfil-de-juego-reparte-el-nivel).
 
 ## Ubicaciones y mapas
 
