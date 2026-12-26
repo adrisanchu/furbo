@@ -7,26 +7,42 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { formatRating, RATING_MAX, RATING_MIN, RATING_STEP } from "@/lib/domain/ratings";
-import { SKILL_MAX, SKILLS, type Skill } from "@/lib/domain/skills";
+import { NUDGE_MAX, NUDGE_MIN, SKILLS, type Skill } from "@/lib/domain/skills";
 import { cn } from "@/lib/utils";
 import type { RateMatchInput } from "@/lib/validation/ratings";
 import { rateMatch } from "@/server/actions/ratings";
 
-type Player = { userId: string; label: string; team: "A" | "B"; isGoalkeeper: boolean };
-type SkillVotes = Partial<Record<Skill, number | null>>;
+type Player = {
+  userId: string;
+  label: string;
+  team: "A" | "B";
+  isGoalkeeper: boolean;
+  /** Current radar values (10–100), shown next to each skill. */
+  skills: Partial<Record<Skill, number>>;
+};
+type SkillNudges = Partial<Record<Skill, number | null>>;
 
-const LEVELS = Array.from({ length: SKILL_MAX }, (_, i) => i + 1);
+const STEPS = Array.from({ length: NUDGE_MAX - NUDGE_MIN + 1 }, (_, i) => NUDGE_MIN + i);
 
-/** One skill: five taps (1–5); tapping the chosen one again clears it. */
+function stepLabel(n: number) {
+  return n === 0 ? "=" : n > 0 ? `+${n}` : `−${-n}`;
+}
+
+/**
+ * One skill: its current value and five taps from −2 to +2 ("=" clears).
+ * Tapping the chosen one again clears it too.
+ */
 function SkillRow({
   label,
   abbr,
+  current,
   value,
   disabled,
   onChange,
 }: {
   label: string;
   abbr: string;
+  current: number | undefined;
   value: number | null;
   disabled: boolean;
   onChange: (value: number | null) => void;
@@ -34,31 +50,37 @@ function SkillRow({
   return (
     <div className="flex items-center gap-2">
       <span className="flex w-24 flex-none flex-col leading-tight">
-        <span className="text-[11px] font-bold tracking-[0.08em] text-muted-foreground">{abbr}</span>
+        <span className="flex items-baseline gap-1.5">
+          <span className="text-[11px] font-bold tracking-[0.08em] text-muted-foreground">{abbr}</span>
+          {current != null && <span className="font-display text-[13px] font-bold tabular-nums">{current}</span>}
+        </span>
         <span className="truncate text-[13px]">{label}</span>
       </span>
       <div role="radiogroup" aria-label={label} className="flex flex-1 justify-between">
-        {LEVELS.map((n) => {
-          const on = value != null && n <= value;
+        {STEPS.map((n) => {
+          const selected = n === 0 ? value == null : value === n;
           return (
             <button
               key={n}
               type="button"
               role="radio"
-              aria-checked={value === n}
-              aria-label={`${n} de ${SKILL_MAX}`}
+              aria-checked={selected}
+              aria-label={n === 0 ? "Igual" : n > 0 ? `Subir ${n}` : `Bajar ${-n}`}
               disabled={disabled}
-              onClick={() => onChange(value === n ? null : n)}
+              onClick={() => onChange(n === 0 || value === n ? null : n)}
               className="group/dot flex size-10 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default"
             >
               <span
                 className={cn(
-                  "flex size-7 items-center justify-center rounded-full border text-xs font-bold tabular-nums transition-colors",
-                  on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-muted text-subtle",
-                  value === n && "halo",
+                  "flex size-8 items-center justify-center rounded-full border text-xs font-bold tabular-nums transition-colors",
+                  !selected && "border-border bg-muted text-subtle",
+                  selected && n > 0 && "border-level-up bg-level-up text-background",
+                  selected && n < 0 && "border-level-down bg-level-down text-background",
+                  selected && n === 0 && "border-border bg-card text-foreground",
+                  selected && n !== 0 && "halo",
                 )}
               >
-                {n}
+                {stepLabel(n)}
               </span>
             </button>
           );
@@ -70,7 +92,8 @@ function SkillRow({
 
 /**
  * One 0–10 (half-point) slider per player; untouched players stay "Sin nota".
- * Under each, optional skill votes (1–5) for the skills radar (issue #5).
+ * Under each, optional skill nudges (−2…+2) that reshape their radar when the
+ * ratings close, without changing their level.
  */
 export function RatingsForm({
   matchId,
@@ -91,7 +114,7 @@ export function RatingsForm({
   const [scores, setScores] = useState<Record<string, number | null>>(() =>
     Object.fromEntries(players.map((p) => [p.userId, initial[p.userId] ?? null])),
   );
-  const [skills, setSkills] = useState<Record<string, SkillVotes>>(() =>
+  const [skills, setSkills] = useState<Record<string, SkillNudges>>(() =>
     Object.fromEntries(players.map((p) => [p.userId, { ...initialSkills[p.userId] }])),
   );
   const [open, setOpen] = useState<Record<string, boolean>>(() =>
@@ -195,11 +218,15 @@ export function RatingsForm({
                     )}
                     {expanded && (
                       <div id={panelId} className="flex flex-col gap-1 rounded-xl bg-muted/50 px-3 py-2">
+                        <p className="pb-1 text-[12px] text-muted-foreground">
+                          ¿Qué destacó y qué menos? Sus puntos se reparten entre habilidades: su nivel no cambia.
+                        </p>
                         {SKILLS.map((s) => (
                           <SkillRow
                             key={s.key}
                             label={s.label}
                             abbr={s.abbr}
+                            current={p.skills[s.key]}
                             value={skills[p.userId]?.[s.key] ?? null}
                             disabled={readOnly}
                             onChange={(v) =>

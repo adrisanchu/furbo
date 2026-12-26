@@ -2,12 +2,13 @@
 
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from "recharts";
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
-import type { SkillProfile } from "@/lib/domain/skills";
+import { formatLevel, toDisplayLevel } from "@/lib/domain/level";
+import type { SkillBreakdown } from "@/lib/domain/skills";
 import { cn } from "@/lib/utils";
 
 const chartConfig = { value: { label: "Valor", color: "var(--primary)" } } satisfies ChartConfig;
 
-/** PES-style colour bands on the 20–100 display scale. */
+/** Colour bands on the 10–100 level scale. */
 function band(display: number | null) {
   if (display == null) return "text-subtle";
   if (display >= 80) return "text-accent-foreground gamer:text-primary";
@@ -59,39 +60,44 @@ function SkillTick({
 }
 
 /**
- * Skills radar (issue #5): a hexagon over the six PES axes, from teammates'
- * votes blended with the self-assessment estimate (`playerSkills`). Plain
- * readout chips under the chart carry the numbers for screen readers.
+ * Skills radar: the level broken down into the six PES axes (`playerSkills`),
+ * so MEDIA is exactly the level shown everywhere else. Teammates reshape it
+ * with their votes after each match. Plain readout chips under the chart
+ * carry the numbers for screen readers.
  */
-export function SkillsRadar({ profile, self = false }: { profile: SkillProfile | null; self?: boolean }) {
+export function SkillsRadar({ profile, self = false }: { profile: SkillBreakdown | null; self?: boolean }) {
   if (!profile) {
     return (
       <p className="rounded-2xl border border-dashed bg-card p-4 text-sm text-muted-foreground">
-        Aún no hay suficientes votos.{" "}
         {self
-          ? "Tu perfil aparecerá cuando tus compañeros valoren tus habilidades después de un partido."
-          : "Aparecerá cuando sus compañeros valoren sus habilidades después de un partido."}
+          ? "Tu perfil de juego aparecerá cuando tengas nivel."
+          : "Su perfil de juego aparecerá cuando tenga nivel."}
       </p>
     );
   }
 
-  const data: Datum[] = profile.axes.map((a) => ({ abbr: a.abbr, value: a.display ?? 0, display: a.display }));
+  const data: Datum[] = profile.axes.map((a) => ({ abbr: a.abbr, value: a.display, display: a.display }));
 
   return (
     <div className="relative flex flex-col gap-4 overflow-hidden rounded-3xl border bg-card p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col">
           <span className="text-[11px] font-semibold tracking-[0.08em] text-muted-foreground">MEDIA</span>
-          <span className={cn("font-display text-[44px] leading-none font-bold tabular-nums", band(profile.overall))}>
-            {profile.overall}
+          <span
+            className={cn(
+              "font-display text-[44px] leading-none font-bold tabular-nums",
+              band(toDisplayLevel(profile.level)),
+            )}
+          >
+            {formatLevel(profile.level)}
           </span>
         </div>
         {profile.estimated && (
           <span
             title={
               self
-                ? "Calculado con tu autoevaluación hasta que tus compañeros voten tus habilidades."
-                : "Calculado con su autoevaluación hasta que haya votos suficientes."
+                ? "La forma sale de tu autoevaluación hasta que tus compañeros voten tus habilidades."
+                : "La forma sale de su autoevaluación hasta que sus compañeros voten sus habilidades."
             }
             className="rounded-full bg-warning/15 px-2.5 py-1 text-[11px] font-bold text-warning"
           >
@@ -137,20 +143,20 @@ export function SkillsRadar({ profile, self = false }: { profile: SkillProfile |
             <span className="flex items-baseline justify-between gap-2 text-[13px]">
               <span className="truncate text-muted-foreground">{a.label}</span>
               <span className={cn("font-display text-base font-bold tabular-nums", band(a.display))}>
-                {a.display ?? "–"}
+                {a.display}
               </span>
             </span>
             <span aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-muted">
-              <span className="block h-full rounded-full bg-primary" style={{ width: `${a.display ?? 0}%` }} />
+              <span className="block h-full rounded-full bg-primary" style={{ width: `${a.display}%` }} />
             </span>
           </li>
         ))}
       </ul>
       <p className="text-xs text-muted-foreground">
+        La media es {self ? "tu" : "su"} nivel.{" "}
         {profile.estimated
-          ? "Estimado con la autoevaluación hasta que haya votos suficientes de los compañeros."
-          : "Votos de los compañeros en los últimos partidos (1–5 por habilidad, ×20)."}{" "}
-        No cambia el nivel.
+          ? "Por ahora, el reparto entre habilidades sale de la autoevaluación; los votos de los compañeros lo irán ajustando."
+          : "Los votos de los compañeros reparten los puntos entre habilidades: si una sube, otra baja."}
       </p>
     </div>
   );
