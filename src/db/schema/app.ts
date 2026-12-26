@@ -254,9 +254,9 @@ export const playerRatings = pgTable(
 );
 
 /**
- * Optional skill votes (1–5 per axis) given alongside a rating (issue #5).
- * Descriptive only: they feed the skills radar, never the level. Same rules as
- * `player_ratings`: 48 h window, group members only, nobody votes for themselves.
+ * Legacy absolute skill votes (1–5 per axis) from the first radar (issue #5).
+ * Read-only now: blended with the self-assessment they set each player's
+ * starting radar shape (`baseOffsets`). New votes are `player_skill_nudges`.
  */
 export const playerSkillVotes = pgTable(
   "player_skill_votes",
@@ -283,6 +283,64 @@ export const playerSkillVotes = pgTable(
     index("player_skill_votes_rated_idx").on(t.ratedId),
     check("player_skill_votes_score_range", sql`${t.score} between 1 and 5`),
     check("player_skill_votes_not_self", sql`${t.raterId} <> ${t.ratedId}`),
+  ],
+);
+
+/**
+ * Relative skill votes (−2…+2 per axis) a teammate gives alongside a rating.
+ * They only reshape the radar, never the level. Same rules as
+ * `player_ratings`: 48 h window, group members only, nobody votes for themselves.
+ */
+export const playerSkillNudges = pgTable(
+  "player_skill_nudges",
+  {
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    raterId: uuid("rater_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ratedId: uuid("rated_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    skill: skillEnum("skill").notNull(),
+    step: integer("step").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    primaryKey({ columns: [t.matchId, t.raterId, t.ratedId, t.skill] }),
+    index("player_skill_nudges_rated_idx").on(t.ratedId),
+    check("player_skill_nudges_step_range", sql`${t.step} between -2 and 2 and ${t.step} <> 0`),
+    check("player_skill_nudges_not_self", sql`${t.raterId} <> ${t.ratedId}`),
+  ],
+);
+
+/**
+ * Zero-sum radar shift applied to a player when a match's ratings close
+ * (`matchShifts` → `appliedShift`), in level points. A player's radar is the
+ * starting shape plus all their shifts; report corrections delete the
+ * match's rows.
+ */
+export const playerSkillShifts = pgTable(
+  "player_skill_shifts",
+  {
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    skill: skillEnum("skill").notNull(),
+    delta: doublePrecision("delta").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.matchId, t.userId, t.skill] }),
+    index("player_skill_shifts_user_idx").on(t.userId),
   ],
 );
 
