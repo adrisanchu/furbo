@@ -137,8 +137,8 @@ export function GroupForm({
           control={form.control}
           name="referenceRating"
           label="Nivel de referencia"
-          inputMode="decimal"
-          placeholder="5.0"
+          inputMode="numeric"
+          placeholder="50"
         />
         <SelectField
           control={form.control}
@@ -148,7 +148,7 @@ export function GroupForm({
         />
       </div>
       <FieldDescription className="-mt-3 text-[13px]">
-        El nivel de referencia (1.0–10.0) se usa hasta que haya partidos jugados; después se calcula con los miembros.
+        El nivel de referencia (10–100) se usa hasta que haya partidos jugados; después se calcula con los miembros.
       </FieldDescription>
 
       <TextField

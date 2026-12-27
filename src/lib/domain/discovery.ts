@@ -43,7 +43,7 @@ export type DiscoveryFilters = {
   /** Name of the chosen area ("Getafe"); null = the player's own location. */
   zone: string | null;
   km: RadiusKm;
-  /** Level range; the full 1–10 range means no level filter. */
+  /** Level range on the stored 1–10 scale (shown ×10); the full range means no level filter. */
   level: [number, number];
   sort: DiscoverySort;
   view: DiscoveryView;

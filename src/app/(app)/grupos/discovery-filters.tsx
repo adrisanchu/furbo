@@ -20,7 +20,7 @@ import {
   type DiscoveryFilters as Filters,
   type DiscoverySort,
 } from "@/lib/domain/discovery";
-import { MAX_RATING, MIN_RATING } from "@/lib/domain/level";
+import { formatLevel, MAX_RATING, MIN_RATING } from "@/lib/domain/level";
 import { cn } from "@/lib/utils";
 
 const chip =
@@ -73,7 +73,7 @@ export function DiscoveryFilters({ filters, count }: { filters: Filters; count: 
     );
   }
 
-  const levelLabel = isFullLevelRange(level) ? "Cualquier nivel" : `Nivel ${level[0]}–${level[1]}`;
+  const levelLabel = isFullLevelRange(level) ? "Cualquier nivel" : `Nivel ${formatLevel(level[0])}–${formatLevel(level[1])}`;
 
   return (
     <div className="flex flex-col gap-3">

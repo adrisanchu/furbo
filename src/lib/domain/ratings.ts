@@ -2,9 +2,8 @@
  * Player ratings after a match ("notas"): 0–10 in half-point steps.
  * Stored as an integer number of halves (0–20) to avoid float noise.
  *
- * For now anyone in the group can rate anyone who played, themselves
- * included; filtering (e.g. ignoring self-ratings) can come later. Ratings
- * don't affect the level yet (phase 2c).
+ * Any group member can rate anyone who played except themselves. Once the
+ * 48 h window closes they feed the ratings bonus (`rating-bonus.ts`).
  */
 
 export const RATING_MIN = 0;

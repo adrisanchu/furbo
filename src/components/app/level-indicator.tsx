@@ -38,7 +38,7 @@ export function LevelIndicator({
         </svg>
         <span className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="font-display text-[44px] leading-none font-bold">{formatLevel(rating)}</span>
-          <span className="text-xs text-muted-foreground">de 10</span>
+          <span className="text-xs text-muted-foreground">de 100</span>
         </span>
       </div>
       <div className="flex flex-col gap-1.5">

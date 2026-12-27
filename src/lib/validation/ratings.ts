@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { isValidRating } from "@/lib/domain/ratings";
-import { isValidSkillScore, SKILL_KEYS } from "@/lib/domain/skills";
+import { NUDGE_MAX, NUDGE_MIN, SKILL_KEYS } from "@/lib/domain/skills";
 
 /**
  * Ratings a member gives after a match. Per player, `score` is the 0–10 rating
- * and `skills` the optional 1–5 skill votes (issue #5). `null` removes a value;
- * leaving a field out keeps what was saved.
+ * and `skills` the optional relative skill votes (−2…+2, "nudges"). `null` or
+ * 0 removes a value; leaving a field out keeps what was saved.
  */
 export const rateMatchSchema = z.object({
   ratings: z
@@ -20,7 +20,12 @@ export const rateMatchSchema = z.object({
         skills: z
           .partialRecord(
             z.enum(SKILL_KEYS),
-            z.number().refine(isValidSkillScore, { message: "Las habilidades van de 1 a 5" }).nullable(),
+            z
+              .number()
+              .int({ message: "Las habilidades se votan de −2 a +2" })
+              .min(NUDGE_MIN, { message: "Las habilidades se votan de −2 a +2" })
+              .max(NUDGE_MAX, { message: "Las habilidades se votan de −2 a +2" })
+              .nullable(),
           )
           .optional(),
       }),

@@ -44,7 +44,7 @@ export function LevelChart({ points }: { points: Point[] }) {
         ),
       )}
       <text x={W - padX} y={Math.max(12, y(last.rating) - 10)} textAnchor="end" fontSize={12} fontWeight={700} fill="var(--foreground)">
-        {last.rating.toFixed(2)}
+        {formatLevel(last.rating)}
       </text>
       {ticks.map((i) => (
         <text

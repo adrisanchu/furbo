@@ -7,6 +7,8 @@ import {
   matchPlayers,
   matchSignups,
   playerRatings,
+  playerSkillNudges,
+  playerSkillShifts,
   playerSkillVotes,
   ratingHistory,
   users,
@@ -28,10 +30,12 @@ function round2(n: number) {
 
 /**
  * Reverts every level change a match applied — the Elo of the result and, if
- * its ratings window had closed, the ratings bonus (for corrections). Only
- * this match's deltas are undone, even if the players have played since.
+ * its ratings window had closed, the ratings bonus and the radar shifts (for
+ * corrections). Only this match's deltas are undone, even if the players have
+ * played since.
  */
 async function revertLevelChanges(tx: Tx, matchId: string) {
+  await tx.delete(playerSkillShifts).where(eq(playerSkillShifts.matchId, matchId));
   const previous = await tx.select().from(ratingHistory).where(eq(ratingHistory.matchId, matchId));
   if (!previous.length) return;
   // Per player: total delta to undo, and whether the match counted as played.
@@ -189,6 +193,14 @@ export async function saveMatchReport(matchId: string, recordedBy: string, repor
 
     await tx.delete(matchPlayers).where(eq(matchPlayers.matchId, matchId));
     // Ratings and skill votes only make sense for people who played: drop those of anyone removed.
+    await tx
+      .delete(playerSkillNudges)
+      .where(
+        and(
+          eq(playerSkillNudges.matchId, matchId),
+          ids.length ? notInArray(playerSkillNudges.ratedId, ids) : undefined,
+        ),
+      );
     await tx
       .delete(playerRatings)
       .where(

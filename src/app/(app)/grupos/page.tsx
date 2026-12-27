@@ -24,7 +24,7 @@ export default async function GroupsPage({ searchParams }: PageProps<"/grupos">)
   const emptyMessage =
     filters.q || filters.near || !isFullLevelRange(filters.level)
       ? `No hay grupos públicos${filters.q ? ` que coincidan con «${filters.q}»` : ""}${where}${
-          isFullLevelRange(filters.level) ? "" : ` con nivel ${filters.level[0]}–${filters.level[1]}`
+          isFullLevelRange(filters.level) ? "" : ` con nivel ${formatLevel(filters.level[0])}–${formatLevel(filters.level[1])}`
         }.${filters.near && filters.km < 50 ? " Prueba con más distancia." : ""}`
       : "No hay más grupos públicos por ahora.";
 

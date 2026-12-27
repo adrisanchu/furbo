@@ -35,10 +35,10 @@ const steps = [
     demo: (
       <div className="flex items-center justify-between rounded-xl bg-muted p-3">
         <span className="flex items-baseline gap-2">
-          <span className="font-display text-[32px] leading-none font-bold">6.4</span>
+          <span className="font-display text-[32px] leading-none font-bold">64</span>
           <span className="text-[13px] text-muted-foreground">tu nivel</span>
         </span>
-        <span className="font-display text-[22px] font-bold text-level-up">+0.12</span>
+        <span className="font-display text-[22px] font-bold text-level-up">+1,2</span>
       </div>
     ),
   },

@@ -5,6 +5,7 @@ import { initials } from "@/components/app/avatars";
 import { LevelChart } from "@/components/app/level-chart";
 import { LevelIndicator } from "@/components/app/level-indicator";
 import { SkillsRadar } from "@/components/app/skills-radar";
+import { formatLevelDelta } from "@/lib/domain/level";
 import { formatShortDate } from "@/lib/domain/time";
 import { formatRating } from "@/lib/domain/ratings";
 import { cn } from "@/lib/utils";
@@ -159,7 +160,7 @@ export default async function ProfilePage() {
                       </span>
                       <span className="text-[13px] text-muted-foreground">
                         {formatShortDate(h.at)}
-                        {h.bonus != null && h.bonus !== 0 && ` · notas ${h.bonus > 0 ? "+" : "−"}${Math.abs(h.bonus).toFixed(2)}`}
+                        {h.bonus != null && h.bonus !== 0 && ` · notas ${formatLevelDelta(h.bonus)}`}
                       </span>
                     </span>
                     <span
@@ -168,8 +169,7 @@ export default async function ProfilePage() {
                         h.delta > 0 ? "text-level-up" : h.delta < 0 ? "text-level-down" : "text-muted-foreground",
                       )}
                     >
-                      {h.delta > 0 ? "+" : h.delta < 0 ? "−" : "±"}
-                      {Math.abs(h.delta).toFixed(2)}
+                      {h.delta === 0 ? "±0" : formatLevelDelta(h.delta)}
                     </span>
                   </Link>
                 </li>

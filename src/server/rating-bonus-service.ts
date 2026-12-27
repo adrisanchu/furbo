@@ -5,15 +5,17 @@ import { matches, matchPlayers, playerRatings, ratingHistory, users } from "@/db
 import { clampRating } from "@/lib/domain/level";
 import { computeRatingBonuses, RATING_WINDOW_HOURS } from "@/lib/domain/rating-bonus";
 import { lockMatch } from "./match-service";
+import { applySkillShifts } from "./skill-service";
 
 function round2(n: number) {
   return Math.round(n * 100) / 100;
 }
 
 /**
- * Closes the ratings of a played match once its 48 h window is over and
- * applies the ratings bonus to the players' levels (phase 2c). Idempotent:
- * does nothing if the window is still open or was already closed.
+ * Closes the ratings of a played match once its 48 h window is over, applies
+ * the ratings bonus to the players' levels (phase 2c) and turns teammates'
+ * skill nudges into radar shifts. Idempotent: does nothing if the window is
+ * still open or was already closed.
  */
 export async function applyRatingBonus(matchId: string, now = new Date()) {
   return db.transaction(async (tx) => {
@@ -65,8 +67,9 @@ export async function applyRatingBonus(matchId: string, now = new Date()) {
         });
       }
     }
+    const reshaped = await applySkillShifts(tx, matchId, ids);
     await tx.update(matches).set({ ratingsClosedAt: now }).where(eq(matches.id, matchId));
-    return { applied: bonuses.length };
+    return { applied: bonuses.length, reshaped };
   });
 }
 

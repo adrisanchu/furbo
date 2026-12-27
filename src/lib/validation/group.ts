@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fromDisplayLevel, MAX_DISPLAY_LEVEL, MIN_DISPLAY_LEVEL } from "@/lib/domain/level";
 import { parseEurosToCents } from "@/lib/domain/money";
 import { lngLatSchema } from "./geo";
 
@@ -17,11 +18,12 @@ export const groupFormSchema = z.object({
     .max(160, "Máximo 160 caracteres"),
   /** Picked from a suggestion or on the map; null = geocode `baseLabel` on save. */
   basePoint: lngLatSchema.nullable(),
+  /** Shown on the 10–100 level scale; stored as 1.0–10.0 by `toGroupValues`. */
   referenceRating: z
     .string()
     .trim()
-    .refine((v) => /^\d{1,2}([.,]\d)?$/.test(v) && Number(v.replace(",", ".")) >= 1 && Number(v.replace(",", ".")) <= 10, {
-      message: "Entre 1.0 y 10.0, con un decimal",
+    .refine((v) => /^\d{2,3}$/.test(v) && Number(v) >= MIN_DISPLAY_LEVEL && Number(v) <= MAX_DISPLAY_LEVEL, {
+      message: `Un número entre ${MIN_DISPLAY_LEVEL} y ${MAX_DISPLAY_LEVEL}`,
     }),
   defaultFormat: z.enum(["f5", "f7", "f11"]),
   defaultCourtPrice: z
@@ -42,7 +44,7 @@ export const EMPTY_GROUP: GroupFormValues = {
   visibility: "public",
   baseLabel: "",
   basePoint: null,
-  referenceRating: "5.0",
+  referenceRating: "50",
   defaultFormat: "f7",
   defaultCourtPrice: "",
   whatsappUrl: "",
@@ -54,7 +56,7 @@ export function toGroupValues(values: GroupFormValues) {
     description: values.description || null,
     visibility: values.visibility,
     baseLabel: values.baseLabel,
-    referenceRating: Math.round(Number(values.referenceRating.replace(",", ".")) * 10) / 10,
+    referenceRating: fromDisplayLevel(Number(values.referenceRating)),
     defaultFormat: values.defaultFormat,
     defaultCourtPriceCents: values.defaultCourtPrice ? parseEurosToCents(values.defaultCourtPrice) : null,
     whatsappUrl: values.whatsappUrl || null,

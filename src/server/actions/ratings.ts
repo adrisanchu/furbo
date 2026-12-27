@@ -3,7 +3,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { db } from "@/db";
-import { matches, matchPlayers, playerRatings, playerSkillVotes } from "@/db/schema";
+import { matches, matchPlayers, playerRatings, playerSkillNudges } from "@/db/schema";
 import { areRatingsOpen } from "@/lib/domain/rating-bonus";
 import { toHalves } from "@/lib/domain/ratings";
 import type { Skill } from "@/lib/domain/skills";
@@ -13,9 +13,9 @@ import { requireMember } from "../authz";
 
 /**
  * A member rates the players of a played match (0–10, half points) and,
- * optionally, votes their skills (1–5, issue #5). Saving again overwrites;
- * `null` removes a value and a missing field leaves it as it was. Nobody can
- * rate themselves.
+ * optionally, nudges their skills (−2…+2, reshapes the radar when ratings
+ * close). Saving again overwrites; `null` or 0 removes a value and a missing
+ * field leaves it as it was. Nobody can rate themselves.
  */
 export async function rateMatch(matchId: string, input: RateMatchInput) {
   return runAction(async () => {
@@ -48,7 +48,7 @@ export async function rateMatch(matchId: string, input: RateMatchInput) {
     const toSave = ratings.filter((r) => r.score != null);
     const toRemove = ratings.filter((r) => r.score === null).map((r) => r.userId);
     const skillVotes = ratings.flatMap((r) =>
-      Object.entries(r.skills ?? {}).map(([skill, score]) => ({ ratedId: r.userId, skill: skill as Skill, score })),
+      Object.entries(r.skills ?? {}).map(([skill, step]) => ({ ratedId: r.userId, skill: skill as Skill, step: step || null })),
     );
     await db.transaction(async (tx) => {
       if (toRemove.length) {
@@ -74,24 +74,29 @@ export async function rateMatch(matchId: string, input: RateMatchInput) {
       }
       for (const v of skillVotes) {
         const key = { matchId, raterId: user.id, ratedId: v.ratedId, skill: v.skill };
-        if (v.score == null) {
+        if (v.step == null) {
           await tx
-            .delete(playerSkillVotes)
+            .delete(playerSkillNudges)
             .where(
               and(
-                eq(playerSkillVotes.matchId, matchId),
-                eq(playerSkillVotes.raterId, user.id),
-                eq(playerSkillVotes.ratedId, v.ratedId),
-                eq(playerSkillVotes.skill, v.skill),
+                eq(playerSkillNudges.matchId, matchId),
+                eq(playerSkillNudges.raterId, user.id),
+                eq(playerSkillNudges.ratedId, v.ratedId),
+                eq(playerSkillNudges.skill, v.skill),
               ),
             );
         } else {
           await tx
-            .insert(playerSkillVotes)
-            .values({ ...key, score: v.score })
+            .insert(playerSkillNudges)
+            .values({ ...key, step: v.step })
             .onConflictDoUpdate({
-              target: [playerSkillVotes.matchId, playerSkillVotes.raterId, playerSkillVotes.ratedId, playerSkillVotes.skill],
-              set: { score: v.score, updatedAt: new Date() },
+              target: [
+                playerSkillNudges.matchId,
+                playerSkillNudges.raterId,
+                playerSkillNudges.ratedId,
+                playerSkillNudges.skill,
+              ],
+              set: { step: v.step, updatedAt: new Date() },
             });
         }
       }
